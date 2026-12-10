@@ -444,7 +444,10 @@ describe('levelOutcomes', () => {
         </div>`;
     };
     const announced = () => {
-      jest.advanceTimersByTime(60);
+      // Drain the announcement queue completely: each message lands after
+      // 50ms and the next one follows 100ms later, so runAllTimers leaves
+      // the final message in the region.
+      jest.runAllTimers();
       return document.getElementById('sr-announcer').textContent;
     };
     const isHidden = (id) => document.getElementById(id).classList.contains('hidden');
@@ -694,6 +697,80 @@ describe('levelOutcomes', () => {
       expect(noticeShown()).toBe(true);
       expect(notice().textContent).toBe(SAVE_FAILED_MESSAGE);
       expect(document.getElementById('gameOverNewBest').classList.contains('hidden')).toBe(false);
+    });
+
+    // Steps the announcement queue the way it runs in the game: the failure
+    // lands after 50ms, the region clears 100ms later, the level result lands
+    // 50ms after that, and the queue then drains.
+    const readAnnouncements = () => {
+      const heard = [];
+      const record = () => {
+        const text = document.getElementById('sr-announcer').textContent;
+        if (heard.length === 0 || heard[heard.length - 1] !== text) heard.push(text);
+      };
+      jest.advanceTimersByTime(50);
+      record();
+      jest.advanceTimersByTime(100);
+      record();
+      jest.advanceTimersByTime(50);
+      record();
+      jest.advanceTimersByTime(100);
+      record();
+      return heard.filter(Boolean);
+    };
+
+    test('winning a level announces the save failure before the level result', () => {
+      blockSaves();
+      Object.assign(gameState, { level: 1, lives: 2, score: 100, totalScore: 300, movesLeft: 4, timer: 23 });
+      handleLevelWin();
+      const heard = readAnnouncements();
+      expect(heard).toHaveLength(2);
+      expect(heard[0]).toBe(SAVE_FAILED_MESSAGE);
+      expect(heard[1]).toContain('Level 1 complete!');
+    });
+
+    test('losing a level announces the save failure before the level result', () => {
+      blockSaves();
+      Object.assign(gameState, { level: 1, lives: 3, score: 100, totalScore: 300 });
+      handleLevelLose(null, null, null);
+      const heard = readAnnouncements();
+      expect(heard).toHaveLength(2);
+      expect(heard[0]).toBe(SAVE_FAILED_MESSAGE);
+      expect(heard[1]).toContain('Level failed.');
+    });
+
+    test('game over announces the save failure before the result', () => {
+      blockSaves();
+      Object.assign(gameState, { level: 1, lives: 1, score: 100, totalScore: 1240 });
+      handleLevelLose(null, null, null);
+      const heard = readAnnouncements();
+      expect(heard).toHaveLength(2);
+      expect(heard[0]).toBe(SAVE_FAILED_MESSAGE);
+      expect(heard[1]).toContain('Game over on level 1');
+    });
+
+    test('the final win announces the save failure before the congratulations', () => {
+      blockSaves();
+      Object.assign(gameState, { level: LEVELS.length, lives: 2, score: 125, totalScore: 5400 });
+      handleLevelWin();
+      const heard = readAnnouncements();
+      expect(heard).toHaveLength(2);
+      expect(heard[0]).toBe(SAVE_FAILED_MESSAGE);
+      expect(heard[1]).toContain('Congratulations!');
+    });
+
+    test('a save failure during play is announced once, and once only', () => {
+      blockSaves();
+      Object.assign(gameState, { level: 1, lives: 2, score: 100, totalScore: 300, movesLeft: 4, timer: 23 });
+      handleLevelWin();
+      const first = readAnnouncements();
+      expect(first[0]).toBe(SAVE_FAILED_MESSAGE);
+      // A later failure while the flag is still set announces only the result.
+      gameState.levelComplete = false;
+      gameState.level = 2;
+      handleLevelWin();
+      const second = readAnnouncements();
+      expect(second).not.toContain(SAVE_FAILED_MESSAGE);
     });
   });
 });

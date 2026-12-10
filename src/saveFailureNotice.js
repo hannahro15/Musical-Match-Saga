@@ -11,7 +11,7 @@ let saveFailureShown = false;
 let saveFailureTimeout = null;
 
 export function showNotice(message) {
-  announce(message);
+  const announced = announce(message);
   // domElements reads the element once at import time, which is null in
   // tests that build the DOM later; fall back to a live lookup then.
   const notice = dom.saveFailedNotice || document.getElementById('saveFailedNotice');
@@ -21,12 +21,16 @@ export function showNotice(message) {
     clearTimeout(saveFailureTimeout);
     saveFailureTimeout = setTimeout(() => hideElement(notice), 5000);
   }
+  return announced;
 }
 
 export function reportSaveFailureOnce() {
   if (saveFailureShown) return;
+  // Only mark the failure as reported once it has actually been queued for
+  // announcement, so a missing live region doesn't use up the once-only
+  // flag silently.
+  if (!showNotice("Couldn't save your progress. Your browser may be blocking storage.")) return;
   saveFailureShown = true;
-  showNotice("Couldn't save your progress. Your browser may be blocking storage.");
 }
 
 // clearGameProgress returns false both when there was nothing to clear and

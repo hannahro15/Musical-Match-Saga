@@ -59,6 +59,43 @@ describe('announce', () => {
     expect(() => announce('Hello')).not.toThrow();
   });
 
+  test('two announcements in a row are both read out, in order', () => {
+    jest.useFakeTimers();
+    const heard = [];
+    const record = () => {
+      if (heard.length === 0 || heard[heard.length - 1] !== announcer.textContent) {
+        heard.push(announcer.textContent);
+      }
+    };
+
+    announce('Save failed!');
+    announce('Level complete!');
+
+    jest.advanceTimersByTime(50); // first message lands
+    record();
+    jest.advanceTimersByTime(100); // region clears for the second message
+    record();
+    jest.advanceTimersByTime(50); // second message lands
+    record();
+    jest.advanceTimersByTime(100); // queue drains
+    record();
+
+    expect(heard.filter(Boolean)).toEqual(['Save failed!', 'Level complete!']);
+    jest.useRealTimers();
+  });
+
+  test('returns true when the message was queued for announcement', () => {
+    jest.useFakeTimers();
+    expect(announce('Queued')).toBe(true);
+    jest.runAllTimers();
+    jest.useRealTimers();
+  });
+
+  test('returns false when there is no announcer', () => {
+    announcer.remove();
+    expect(announce('Lost')).toBe(false);
+  });
+
   test('does nothing for an empty message', () => {
     announcer.textContent = 'previous';
     announce('');

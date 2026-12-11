@@ -284,6 +284,9 @@ describe('script.js entry point', () => {
     window.dispatchEvent(storageEvent('musicalMatchSaga'));
     expect(gc.handleSavedGameChangedElsewhere).toHaveBeenCalledTimes(1);
 
+    window.dispatchEvent(storageEvent('musicalMatchSaga.backup'));
+    expect(gc.handleSavedGameChangedElsewhere).toHaveBeenCalledTimes(1);
+
     window.dispatchEvent(storageEvent('someOtherKey'));
     expect(gc.handleSavedGameChangedElsewhere).toHaveBeenCalledTimes(1);
 

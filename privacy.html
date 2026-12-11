@@ -13,7 +13,7 @@
 <body>
   <header>
     <h1>Privacy Policy</h1>
-    <p>Last updated: 20 November 2026</p>
+    <p>Last updated: 11 December 2026</p>
   </header>
 
   <section>
@@ -23,7 +23,7 @@
 
 
 <h2>What is stored in your browser</h2>
-<p>The game saves data under two <code>localStorage</code> keys for this site:</p>
+<p>The game saves data under up to three <code>localStorage</code> keys for this site:</p>
 <ul>
   <li>
     <code>musicalMatchSaga</code> stores your saved game progress, including:
@@ -33,10 +33,13 @@
     </ul>
   </li>
   <li>
+    <code>musicalMatchSaga.backup</code> is created only if your <code>musicalMatchSaga</code> data is damaged and cannot be read. Before a new save replaces it, the game keeps the original raw text here in your browser for manual recovery. If a backup already exists, the game keeps that existing backup in place when a later damaged save is replaced.
+  </li>
+  <li>
     <code>musicalMatchSaga.timerMode</code> stores your selected timer setting: Normal, Extra time or No timer.
   </li>
 </ul>
-<p>This data is only used to restore your game when you come back. It contains no name, email address or other account details. The game's code does not send it to any server.</p>
+<p>The game automatically uses your primary save and timer setting when you come back; it does not restore from <code>musicalMatchSaga.backup</code> automatically. The data the game generates contains no name, email address or other account details. The game's code does not send any of this saved data to any server.</p>
 
   <h2>What the game does not do</h2>
   <ul>

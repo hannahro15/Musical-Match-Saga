@@ -62,7 +62,7 @@ function bindEvents() {
         const wasRunning = pauseTimerForModal(gameState);
         // Focus the close button for accessibility
         const closeBtn = document.getElementById('closeConfirmHomeModal');
-        if (closeBtn) closeBtn.focus();
+        if (closeBtn) {closeBtn.focus();}
 
         function cleanup() {
           modal.classList.add('hidden');
@@ -108,7 +108,7 @@ function bindEvents() {
   const startAgainBtn = document.getElementById('startAgainBtn');
   if (dom.restartGameBtn && restartGameDialog && keepProgressBtn && startAgainBtn) {
     dom.restartGameBtn.addEventListener('click', () => {
-      if (restartGameDialog.open) return;
+      if (restartGameDialog.open) {return;}
       restartGameDialog.returnValue = '';
       restartGameDialog.showModal();
       keepProgressBtn.focus();
@@ -222,7 +222,7 @@ if (dom.keepGoingEndBtn) {
     const confirmRestartBtn = document.getElementById('confirmRestartBtn');
     const confirmNextLevelBtn = document.getElementById('confirmNextLevelBtn');
     const { handleLevelLose } = await import('./levelOutcomes.js');
-    if (gameState.levelComplete) return;
+    if (gameState.levelComplete) {return;}
     handleLevelLose(restartLevelModal, confirmRestartBtn, confirmNextLevelBtn);
     hideElement(document.getElementById('keepGoingModal'));
     resumeTimerAfterModal(gameState, wasRunning, restartTimerForLevel);
@@ -268,9 +268,9 @@ function init() {
     !gameState.levelComplete;
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      if (levelInProgress() && pauseTimer(gameState)) pausedByVisibility = true;
+      if (levelInProgress() && pauseTimer(gameState)) {pausedByVisibility = true;}
     } else {
-      if (pausedByVisibility && levelInProgress()) resumeTimer(gameState);
+      if (pausedByVisibility && levelInProgress()) {resumeTimer(gameState);}
       pausedByVisibility = false;
     }
   });

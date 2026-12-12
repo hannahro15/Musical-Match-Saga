@@ -20,7 +20,7 @@ export function startTimer(gameState, timerDisplay, handleLevelLose) {
   }
 
   gameState.timerInterval = setInterval(() => {
-    if (!gameState.timerActive || gameState.timerPaused || gameState.modalTimerPaused) return;
+    if (!gameState.timerActive || gameState.timerPaused || gameState.modalTimerPaused) {return;}
 
     gameState.timer = Math.max(0, gameState.timer - 1);
     updateTimerDisplay(timerDisplay, gameState.timer);
@@ -85,7 +85,7 @@ export function pauseTimer(gameState) {
     gameState.timerActive &&
     !gameState.levelComplete &&
     !gameState.timerPaused;
-  if (running) gameState.timerPaused = true;
+  if (running) {gameState.timerPaused = true;}
   return running;
 }
 

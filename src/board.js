@@ -36,7 +36,7 @@ export function getTileData(cell) {
  * @param {{symbol: string, special: string|null}} tile
  */
 export function setTileData(cell, tile) {
-  if (!cell) return;
+  if (!cell) {return;}
   const symbol = tile?.symbol || '';
   const special = symbol && tile?.special ? tile.special : null;
   cell.textContent = symbol;
@@ -60,7 +60,7 @@ export function updateCellClass(cell) {
 
   const { symbol, special } = getTileData(cell);
   const symbolClass = SYMBOL_TO_CLASS[symbol];
-  if (symbolClass) cell.classList.add(symbolClass);
+  if (symbolClass) {cell.classList.add(symbolClass);}
 
   const specialClass = symbol && special ? SPECIAL_TO_CLASS[special] : null;
   if (specialClass) {
@@ -143,11 +143,11 @@ export function findMatchesInGrid(tileGrid) {
       const symbol = rowTiles[col]?.symbol;
       if (!symbol) { col++; continue; }
       let endCol = col + 1;
-      while (endCol < cols && rowTiles[endCol]?.symbol === symbol) endCol++;
+      while (endCol < cols && rowTiles[endCol]?.symbol === symbol) {endCol++;}
       const length = endCol - col;
       if (length >= 3) {
         const positions = [];
-        for (let c = col; c < endCol; c++) positions.push({ row, col: c });
+        for (let c = col; c < endCol; c++) {positions.push({ row, col: c });}
         matchedGroups.push({ positions, direction: 'horizontal', length, symbol });
       }
       col = endCol;
@@ -161,11 +161,11 @@ export function findMatchesInGrid(tileGrid) {
       const symbol = tileGrid[row]?.[col]?.symbol;
       if (!symbol) { row++; continue; }
       let endRow = row + 1;
-      while (endRow < rows && tileGrid[endRow]?.[col]?.symbol === symbol) endRow++;
+      while (endRow < rows && tileGrid[endRow]?.[col]?.symbol === symbol) {endRow++;}
       const length = endRow - row;
       if (length >= 3) {
         const positions = [];
-        for (let r = row; r < endRow; r++) positions.push({ row: r, col });
+        for (let r = row; r < endRow; r++) {positions.push({ row: r, col });}
         matchedGroups.push({ positions, direction: 'vertical', length, symbol });
       }
       row = endRow;
@@ -181,8 +181,8 @@ export function findMatchesInGrid(tileGrid) {
  * @returns {string|null}
  */
 export function getSpecialForMatch(match) {
-  if (!match || Array.isArray(match) || match.length < 4) return null;
-  if (match.length >= 5) return SPECIAL_TYPES.COLOR_BOMB;
+  if (!match || Array.isArray(match) || match.length < 4) {return null;}
+  if (match.length >= 5) {return SPECIAL_TYPES.COLOR_BOMB;}
   return match.direction === 'vertical'
     ? SPECIAL_TYPES.COL_CLEAR
     : SPECIAL_TYPES.ROW_CLEAR;
@@ -218,8 +218,8 @@ export function getSafeSymbol(grid, row, col, SYMBOLS) {
     return typeof entry === 'string' ? entry : entry?.symbol;
   };
   const forbiddenSymbols = new Set();
-  if (col >= 2 && symbolAt(row, col - 1) === symbolAt(row, col - 2)) forbiddenSymbols.add(symbolAt(row, col - 1));
-  if (row >= 2 && symbolAt(row - 1, col) === symbolAt(row - 2, col)) forbiddenSymbols.add(symbolAt(row - 1, col));
+  if (col >= 2 && symbolAt(row, col - 1) === symbolAt(row, col - 2)) {forbiddenSymbols.add(symbolAt(row, col - 1));}
+  if (row >= 2 && symbolAt(row - 1, col) === symbolAt(row - 2, col)) {forbiddenSymbols.add(symbolAt(row - 1, col));}
   const availableSymbols = SYMBOLS.filter(symbol => !forbiddenSymbols.has(symbol));
   return availableSymbols[Math.floor(Math.random() * availableSymbols.length)];
 }
@@ -230,12 +230,12 @@ export function getSafeSymbol(grid, row, col, SYMBOLS) {
  * @param {HTMLElement} gameBoard
  * @param {number} BOARD_SIZE
  * @param {string[]} SYMBOLS
- * @param {Function} getSafeSymbol
- * @param {Function} hasPossibleMoves
+ * @param {Function} getSafeSymbolFn
+ * @param {Function} hasPossibleMovesFn
  * @param {Function} wireUpCellEvents
  * @param {{symbol: string, special: string|null}[]} [specialTiles] special pieces to carry over
  */
-export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, hasPossibleMoves, wireUpCellEvents, specialTiles = []) {
+export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbolFn, hasPossibleMovesFn, wireUpCellEvents, specialTiles = []) {
   const specials = specialTiles.filter(tile => tile?.symbol && tile?.special);
   const positions = [];
   for (let row = 0; row < BOARD_SIZE; row++) {
@@ -257,7 +257,7 @@ export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol,
     }
     specials.forEach((tile, index) => {
       const position = positions[index];
-      if (!position) return;
+      if (!position) {return;}
       grid[position.row][position.col] = tile.symbol;
       specialAt.set(`${position.row},${position.col}`, tile);
     });
@@ -265,8 +265,8 @@ export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol,
     for (let row = 0; row < BOARD_SIZE; row++) {
       for (let col = 0; col < BOARD_SIZE; col++) {
         const specialTile = specialAt.get(`${row},${col}`);
-        const symbol = specialTile?.symbol || getSafeSymbol(grid, row, col, SYMBOLS);
-        if (!specialTile) grid[row][col] = symbol;
+        const symbol = specialTile?.symbol || getSafeSymbolFn(grid, row, col, SYMBOLS);
+        if (!specialTile) {grid[row][col] = symbol;}
         const cell = document.createElement('div');
         cell.className = 'cell';
         cell.draggable = true;
@@ -279,7 +279,7 @@ export function generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol,
       }
     }
     // Check for at least one possible move and no ready-made matches
-    hasMove = hasPossibleMoves(gameBoard, BOARD_SIZE);
+    hasMove = hasPossibleMovesFn(gameBoard, BOARD_SIZE);
     hasImmediateMatch = findMatchesInGrid(getTileGrid(gameBoard, BOARD_SIZE)).length > 0;
     attempts++;
   } while ((!hasMove || hasImmediateMatch) && attempts < 20);
@@ -300,7 +300,7 @@ export function hasPossibleMoves(gameBoard, BOARD_SIZE) {
   const tileGrid = getTileGrid(gameBoard, BOARD_SIZE);
 
   function canActivatePair(tileA, tileB) {
-    if (!tileA?.symbol || !tileB?.symbol) return false;
+    if (!tileA?.symbol || !tileB?.symbol) {return false;}
     if (tileA.special === SPECIAL_TYPES.COLOR_BOMB || tileB.special === SPECIAL_TYPES.COLOR_BOMB) {
       return true;
     }
@@ -310,8 +310,8 @@ export function hasPossibleMoves(gameBoard, BOARD_SIZE) {
   function trySwapAndCheck(r1, c1, r2, c2) {
     const tileA = tileGrid[r1]?.[c1];
     const tileB = tileGrid[r2]?.[c2];
-    if (!tileA || !tileB) return false;
-    if (canActivatePair(tileA, tileB)) return true;
+    if (!tileA || !tileB) {return false;}
+    if (canActivatePair(tileA, tileB)) {return true;}
     [tileGrid[r1][c1], tileGrid[r2][c2]] = [tileB, tileA];
     const hasMatch = findMatchesInGrid(tileGrid).length > 0;
     [tileGrid[r1][c1], tileGrid[r2][c2]] = [tileA, tileB];
@@ -320,8 +320,8 @@ export function hasPossibleMoves(gameBoard, BOARD_SIZE) {
 
   for (let row = 0; row < tileGrid.length; row++) {
     for (let col = 0; col < tileGrid[row].length; col++) {
-      if (col + 1 < tileGrid[row].length && trySwapAndCheck(row, col, row, col + 1)) return true;
-      if (row + 1 < tileGrid.length && trySwapAndCheck(row, col, row + 1, col)) return true;
+      if (col + 1 < tileGrid[row].length && trySwapAndCheck(row, col, row, col + 1)) {return true;}
+      if (row + 1 < tileGrid.length && trySwapAndCheck(row, col, row + 1, col)) {return true;}
     }
   }
   return false;
@@ -333,11 +333,11 @@ export function hasPossibleMoves(gameBoard, BOARD_SIZE) {
  * @param {HTMLElement} gameBoard
  * @param {number} BOARD_SIZE
  * @param {string[]} SYMBOLS
- * @param {Function} getSafeSymbol
- * @param {Function} hasPossibleMoves
+ * @param {Function} getSafeSymbolFn
+ * @param {Function} hasPossibleMovesFn
  * @param {Function} wireUpCellEvents
  */
-export function reshuffleBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, hasPossibleMoves, wireUpCellEvents) {
+export function reshuffleBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbolFn, hasPossibleMovesFn, wireUpCellEvents) {
   const allCells = getBoardCells(gameBoard);
   const tiles = allCells.map(getTileData).filter(tile => tile.symbol !== '');
   let attempts = 0;
@@ -352,10 +352,10 @@ export function reshuffleBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, ha
     attempts++;
     if (attempts > 20) {
       const specialTiles = tiles.filter(tile => tile.special);
-      generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, hasPossibleMoves, wireUpCellEvents, specialTiles);
+      generateGameBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbolFn, hasPossibleMovesFn, wireUpCellEvents, specialTiles);
       break;
     }
-  } while (!hasPossibleMoves(gameBoard, BOARD_SIZE));
+  } while (!hasPossibleMovesFn(gameBoard, BOARD_SIZE));
   if (typeof wireUpCellEvents === 'function') {
     wireUpCellEvents();
   }
@@ -369,7 +369,7 @@ export function prefersReducedMotion() {
 }
 
 export function clearDropClasses(gameBoard) {
-  if (!gameBoard) return;
+  if (!gameBoard) {return;}
   getBoardCells(gameBoard).forEach(cell => {
     cell.classList.remove('dropping', 'cell-refill');
     cell.style?.removeProperty('--fall-rows');
@@ -382,9 +382,9 @@ export function clearDropClasses(gameBoard) {
  * @param {HTMLElement} gameBoard
  * @param {number} BOARD_SIZE
  * @param {string[]} SYMBOLS
- * @param {Function} getSafeSymbol
+ * @param {Function} getSafeSymbolFn
  */
-export function dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol) {
+export function dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbolFn) {
   const cellGrid = getCellGrid(gameBoard, BOARD_SIZE);
   const tileGrid = cellGrid.map(row => row.map(getTileData));
   const allCells = getBoardCells(gameBoard);
@@ -403,7 +403,7 @@ export function dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol) {
       }
     }
     for (let row = 0; row < emptySpots; row++) {
-      const symbol = getSafeSymbol(
+      const symbol = getSafeSymbolFn(
         tileGrid.map(r => r.map(t => t.symbol)),
         row,
         col,
@@ -420,7 +420,7 @@ export function dropAndRefill(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol) {
   for (let row = 0; row < BOARD_SIZE; row++) {
     for (let col = 0; col < BOARD_SIZE; col++) {
       const cell = cellGrid[row]?.[col];
-      if (!cell) continue;
+      if (!cell) {continue;}
       if (cell.dataset && cell.dataset.row === undefined) {
         const index = allCells.indexOf(cell);
         cell.dataset.row = Math.floor(index / BOARD_SIZE);

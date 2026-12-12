@@ -35,8 +35,7 @@ export const boardEventHandlers = {
       gameState,
       setTouchStartCell,
       setTouchStartX,
-      setTouchStartY,
-      gameBoard
+      setTouchStartY
     );
   },
   onTouchEnd: function (event) {

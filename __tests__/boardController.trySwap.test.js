@@ -486,7 +486,7 @@ describe('trySwap', () => {
 
     afterEach(() => {
       const modal = document.getElementById('keepGoingModal');
-      if (modal) modal.remove();
+      if (modal) {modal.remove();}
       localStorage.removeItem(STORAGE_KEY);
     });
 

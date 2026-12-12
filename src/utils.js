@@ -31,7 +31,7 @@ export function hideElement(element) {
  */
 export function announce(message) {
   const announcer = document.getElementById('sr-announcer');
-  if (!announcer || !message) return;
+  if (!announcer || !message) {return;}
   announcer.textContent = '';
   // Force a reflow/microtask so identical consecutive messages re-announce.
   window.setTimeout(() => {

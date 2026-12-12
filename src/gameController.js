@@ -137,7 +137,7 @@ export function showMenu({ moveFocus = true } = {}) {
   // Reveal the menu once scores and save-dependent buttons are in their final state
   document.querySelector('.home-bottom')?.classList.remove('menu-loading');
 
-  if (moveFocus) focusHomeScreen();
+  if (moveFocus) {focusHomeScreen();}
 }
 
 export function showGameUI() {
@@ -203,7 +203,7 @@ const OTHER_TAB_ENDED_MESSAGE =
 function setOtherTabModalState(hasSavedGame) {
   const message = hasSavedGame ? OTHER_TAB_SAVED_MESSAGE : OTHER_TAB_ENDED_MESSAGE;
 
-  if (dom.otherTabMessage) dom.otherTabMessage.textContent = message;
+  if (dom.otherTabMessage) {dom.otherTabMessage.textContent = message;}
   if (dom.otherTabUseThisBtn) {
     dom.otherTabUseThisBtn.textContent = hasSavedGame ? 'Keep this game' : 'Keep playing';
   }
@@ -241,7 +241,7 @@ export function handleSavedGameChangedElsewhere() {
       dom.otherTabUseThisBtn?.focus();
     }
     // Only announce a real change, so repeated saves don't re-read the same text.
-    if (message !== previousMessage) announce(message);
+    if (message !== previousMessage) {announce(message);}
     return;
   }
 
@@ -287,7 +287,7 @@ export function useThisTab() {
     // While a window that pauses the timer (e.g. the Home confirmation) is
     // still open, keep the countdown paused; resumeTimerAfterModal() starts
     // the interval again when that window closes.
-    if (gameState.timerMode !== 'off' && !gameState.modalTimerPaused) restartTimerForLevel();
+    if (gameState.timerMode !== 'off' && !gameState.modalTimerPaused) {restartTimerForLevel();}
   }
   timerWasActive = false;
 }
@@ -296,7 +296,7 @@ export function useThisTab() {
 // "Keep this game" resumes the tab and when a modal that had paused the
 // timer closes after the interval was cleared.
 export function restartTimerForLevel() {
-  if (gameState.timerMode === 'off') return;
+  if (gameState.timerMode === 'off') {return;}
   startTimer(
     gameState,
     dom.timerDisplay,
@@ -319,7 +319,7 @@ export function leaveForOtherTab() {
 
 // Applies to the next level that starts (or is continued), not the one in play.
 export function setTimerMode(mode) {
-  if (!Object.prototype.hasOwnProperty.call(TIMER_MODES, mode)) return;
+  if (!Object.prototype.hasOwnProperty.call(TIMER_MODES, mode)) {return;}
   gameState.timerMode = mode;
   saveTimerMode(mode);
 }
@@ -378,7 +378,7 @@ export function autoSaveProgress() {
 function loadObjectives(config) {
   clearObjectives();
 
-  if (!config.objectives) return;
+  if (!config.objectives) {return;}
 
   config.objectives.forEach((objective) => {
     gameState[objective.label + 'Left'] = objective.count;
@@ -441,7 +441,7 @@ export function restartGameFromBeginning() {
 
 export function continueGame() {
   // A reopened Keep Going dialog owns the focus, so skip the level screen.
-  if (continueSavedGame()) return;
+  if (continueSavedGame()) {return;}
   focusLevelScreen();
 }
 
@@ -495,7 +495,7 @@ function continueSavedGame() {
   if (savedProgress.movesLeft === 0 && savedProgress.keepGoingUsed) {
     gameState.totalScore = Math.max(0, savedProgress.totalScore - savedProgress.score);
     startLevel(savedProgress.level);
-    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, gameState.keepGoingUsed)) reportSaveFailureOnce();
+    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, gameState.keepGoingUsed)) {reportSaveFailureOnce();}
     return;
   }
   
@@ -518,7 +518,7 @@ function continueSavedGame() {
   // The tab was closed while the Keep Going dialog was open: reopen it
   // (timer paused) instead of leaving a playable-looking board with 0 moves.
   if (savedProgress.movesLeft === 0 && !savedProgress.keepGoingUsed) {
-    if (gameState.timerMode === 'off') gameState.timer = 0;
+    if (gameState.timerMode === 'off') {gameState.timer = 0;}
     // The save was taken while this dialog was open, so the level was in play
     // behind it. Restore that state before pausing, otherwise
     // pauseTimerForModal() records nothing as running and
@@ -666,7 +666,7 @@ export function nextLevel() {
   // The final level never reaches this function: handleLevelWin() shows
   // the congratulations modal instead of the Level Complete modal, and it
   // owns the end-of-game logic (high score, clearing progress).
-  if (gameState.level >= LEVELS.length) return;
+  if (gameState.level >= LEVELS.length) {return;}
   
   // A new level gets its own Keep Going offer, even if the level just
   // completed used it.

@@ -117,13 +117,13 @@ export function saveGameProgress(gameState, boardState) {
 }
 
 // An empty board tells Continue to generate a fresh board for this level.
-export function saveLevelStart(level, lives, totalScore, timerMode) {
+export function saveLevelStart(level, lives, totalScore, timerMode, keepGoingUsed = false) {
   const config = LEVELS[level - 1];
   const progress = {
     level, lives, score: 0, totalScore,
     movesLeft: config.moves,
     timer: config.timer * (TIMER_MODES[timerMode] || TIMER_MODES.normal).factor,
-    keepGoingUsed: false
+    keepGoingUsed: keepGoingUsed === true
   };
   config.objectives.forEach(({ label, count }) => {
     progress[label + 'Left'] = count;

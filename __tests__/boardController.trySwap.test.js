@@ -550,5 +550,20 @@ describe('trySwap', () => {
       expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
       expect(document.getElementById('keepGoingModal').classList.contains('hidden')).toBe(true);
     });
+
+    test('the flag gates the offer even when nothing was saved (blocked storage)', async () => {
+      // No save exists — the gameState flag alone must gate the offer, or a
+      // browser that blocks storage sees the offer again on every exhaustion.
+      gameState.keepGoingUsed = true;
+      gameState.movesLeft = 1;
+      const group = [sourceCell, targetCell, makeCell('🎹')];
+      boardMock.findMatches.mockReturnValueOnce([group]).mockReturnValueOnce([group]).mockReturnValueOnce([]);
+      await trySwap(sourceCell, targetCell);
+
+      expect(gameState.movesLeft).toBe(0);
+      expect(levelOutcomesMock.handleLevelLose).toHaveBeenCalledTimes(1);
+      expect(levelOutcomesMock.handleLevelWin).not.toHaveBeenCalled();
+      expect(document.getElementById('keepGoingModal').classList.contains('hidden')).toBe(true);
+    });
   });
 });

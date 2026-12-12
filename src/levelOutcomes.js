@@ -150,7 +150,7 @@ export function handleLevelWin() {
     if (!saveLevelStart(gameState.level + 1, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();
     // Remember what the result dialog saved, so useThisTab() can re-apply it;
     // autoSaveProgress() does nothing once levelComplete is true.
-    gameState.levelEndSave = { level: gameState.level + 1, lives: gameState.lives, totalScore: gameState.totalScore };
+    gameState.levelEndSave = { level: gameState.level + 1, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: false };
 
     // Show next level modal and ensure Next Level button is visible
     const nextLevelModal = document.getElementById('nextLevelModal');
@@ -229,10 +229,10 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
     const totalEl = document.getElementById('totalScoreDisplay');
     if (scoreEl) updateScoreDisplay(scoreEl, gameState.score);
     if (totalEl) updateTotalScoreDisplay(totalEl, gameState.totalScore);
-    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();
+    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, gameState.keepGoingUsed)) reportSaveFailureOnce();
     // Remember what the result dialog saved, so useThisTab() can re-apply it;
     // autoSaveProgress() does nothing once levelComplete is true.
-    gameState.levelEndSave = { level: gameState.level, lives: gameState.lives, totalScore: gameState.totalScore };
+    gameState.levelEndSave = { level: gameState.level, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: gameState.keepGoingUsed === true };
 
     // Toggle UI elements for restart
     if (restartContainer) {

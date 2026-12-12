@@ -694,6 +694,50 @@ describe('gameController flow', () => {
     expect(dom.nextLevelModal.classList.contains('hidden')).toBe(false);
   });
 
+  describe('keep-going is once per level, not once per game', () => {
+    test('startGame clears a used keep-going flag for the new game', () => {
+      gameState.keepGoingUsed = true;
+      startGame();
+      expect(gameState.keepGoingUsed).toBe(false);
+    });
+
+    test('nextLevel clears the flag so the next level gets its own offer', () => {
+      gameState.level = 1;
+      gameState.keepGoingUsed = true;
+      nextLevel();
+      expect(gameState.level).toBe(2);
+      expect(gameState.keepGoingUsed).toBe(false);
+    });
+
+    test('restartLevel keeps the flag: a retry does not get a fresh offer', () => {
+      gameState.level = 2;
+      gameState.keepGoingUsed = true;
+      restartLevel();
+      expect(gameState.keepGoingUsed).toBe(true);
+    });
+
+    test('continueGame restores the flag from the save', () => {
+      gameState.keepGoingUsed = false;
+      storageMock.loadGameProgress.mockReturnValueOnce({ ...goodSave(), keepGoingUsed: true });
+      continueGame();
+      expect(gameState.keepGoingUsed).toBe(true);
+    });
+
+    test('continueGame clears the flag when the save never used it', () => {
+      storageMock.loadGameProgress.mockReturnValueOnce({ ...goodSave(), keepGoingUsed: false });
+      continueGame();
+      expect(gameState.keepGoingUsed).toBe(false);
+    });
+
+    test('the zero-move repair re-saves the used flag so a reload cannot renew the offer', () => {
+      storageMock.loadGameProgress.mockReturnValueOnce({ ...goodSave(), movesLeft: 0, keepGoingUsed: true });
+      continueGame();
+      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(
+        goodSave().level, goodSave().lives, expect.any(Number), gameState.timerMode, true
+      );
+    });
+  });
+
   test('autoSaveProgress saves while a level is in progress', () => {
     gameState.level = 1;
     gameState.levelComplete = false;
@@ -942,17 +986,17 @@ describe('gameController flow', () => {
 
     test('Use this tab after a win re-saves the next level', () => {
       gameState.levelComplete = true;
-      gameState.levelEndSave = { level: 2, lives: 3, totalScore: 940 };
+      gameState.levelEndSave = { level: 2, lives: 3, totalScore: 940, keepGoingUsed: false };
       useThisTab();
-      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(2, 3, 940, gameState.timerMode);
+      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(2, 3, 940, gameState.timerMode, false);
       expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
     });
 
     test('Use this tab after a loss re-saves the retry', () => {
       gameState.levelComplete = true;
-      gameState.levelEndSave = { level: 1, lives: 2, totalScore: 500 };
+      gameState.levelEndSave = { level: 1, lives: 2, totalScore: 500, keepGoingUsed: false };
       useThisTab();
-      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(1, 2, 500, gameState.timerMode);
+      expect(storageMock.saveLevelStart).toHaveBeenCalledWith(1, 2, 500, gameState.timerMode, false);
       expect(storageMock.saveGameProgress).not.toHaveBeenCalled();
     });
 

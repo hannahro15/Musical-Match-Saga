@@ -271,7 +271,7 @@ export function useThisTab() {
     // the final level), so there is nothing to save.
     const levelEndSave = gameState.levelEndSave;
     if (levelEndSave) {
-      if (!saveLevelStart(levelEndSave.level, levelEndSave.lives, levelEndSave.totalScore, gameState.timerMode)) {
+      if (!saveLevelStart(levelEndSave.level, levelEndSave.lives, levelEndSave.totalScore, gameState.timerMode, levelEndSave.keepGoingUsed === true)) {
         reportSaveFailureOnce();
       }
     } else {
@@ -426,6 +426,9 @@ export function startGame() {
 
   updateLivesDisplay(dom.livesDisplay, gameState.lives);
 
+  // A fresh game starts a new level, so the one-use-per-level Keep Going
+  // offer is available again on level 1.
+  gameState.keepGoingUsed = false;
   startLevel(1);
   focusLevelScreen();
   return cleared;
@@ -473,6 +476,9 @@ function continueSavedGame() {
   gameState.timer = savedProgress.timer;
   gameState.levelComplete = false;
   gameState.timerActive = false;
+  // Restore the one-use-per-level flag from the save so a reload can't
+  // bring the Keep Going offer back on a level that already used it.
+  gameState.keepGoingUsed = savedProgress.keepGoingUsed === true;
   
   hideGameOver();
   showGameUI();
@@ -489,7 +495,7 @@ function continueSavedGame() {
   if (savedProgress.movesLeft === 0 && savedProgress.keepGoingUsed) {
     gameState.totalScore = Math.max(0, savedProgress.totalScore - savedProgress.score);
     startLevel(savedProgress.level);
-    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();
+    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, gameState.keepGoingUsed)) reportSaveFailureOnce();
     return;
   }
   
@@ -662,6 +668,9 @@ export function nextLevel() {
   // owns the end-of-game logic (high score, clearing progress).
   if (gameState.level >= LEVELS.length) return;
   
+  // A new level gets its own Keep Going offer, even if the level just
+  // completed used it.
+  gameState.keepGoingUsed = false;
   startLevel(gameState.level + 1);
   hideElement(dom.nextLevelModal);
 }

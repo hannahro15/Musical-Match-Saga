@@ -101,7 +101,7 @@ describe('levelOutcomes', () => {
     expect(gameState.levelComplete).toBe(true);
     expect(gameState.score).toBe(100 + bonus);
     expect(gameState.totalScore).toBe(300 + bonus);
-    expect(gameState.levelEndSave).toEqual({ level: level + 1, lives: 2, totalScore: 300 + bonus });
+    expect(gameState.levelEndSave).toEqual({ level: level + 1, lives: 2, totalScore: 300 + bonus, keepGoingUsed: false });
   });
 
   test.each([1, LEVELS.length - 1].flatMap(level =>
@@ -131,10 +131,28 @@ describe('levelOutcomes', () => {
     expect(gameState.totalScore).toBe(200);
     expect(gameState.score).toBe(0);
     expect(gameState.levelComplete).toBe(true);
-    expect(gameState.levelEndSave).toEqual({ level, lives: 2, totalScore: 200 });
+    expect(gameState.levelEndSave).toEqual({ level, lives: 2, totalScore: 200, keepGoingUsed: false });
     expect(gameState.timerActive).toBe(false);
     expect(getHighScore()).toBe(900);
     expect(getHighestLevel()).toBe(LEVELS.length);
+  });
+
+  test('losing after using Keep Going re-saves the used flag for the retry', () => {
+    gameState.timerMode = 'normal';
+    resetGameState(LEVELS[0]);
+    Object.assign(gameState, { level: 1, lives: 3, score: 100, totalScore: 300, movesLeft: 0, timer: 0, keepGoingUsed: true });
+    const oldBoard = Array.from({ length: BOARD_SIZE }, () => Array(BOARD_SIZE).fill(SYMBOLS[0]));
+    saveHighScore(900);
+    saveHighestLevel(LEVELS.length);
+    saveGameProgress(gameState, oldBoard);
+
+    handleLevelLose(null, null, null);
+
+    // The retry save keeps the used flag so a reload cannot bring the
+    // offer back on this level.
+    expect(loadGameProgress().keepGoingUsed).toBe(true);
+    expect(gameState.levelEndSave).toEqual({ level: 1, lives: 2, totalScore: 200, keepGoingUsed: true });
+    expect(isValidSaveExceptBoard(loadGameProgress())).toBe(true);
   });
 
   test('repeated failed attempts do not add points to the level-start total', () => {

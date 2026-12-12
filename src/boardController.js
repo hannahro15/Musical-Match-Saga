@@ -32,7 +32,6 @@ import {
 import { wireUpCellEvents } from './events.js';
 import { boardEventHandlers } from './boardEventHandlers.js';
 import { autoSaveProgress } from './gameController.js';
-import { readStore } from './storage.js';
 import { announce } from './utils.js';
 import { pauseTimerForModal } from './timer.js';
 
@@ -595,12 +594,10 @@ function showScorePopup(points, cells, type = 'score', comboLevel = 1) {
 
 
 function isKeepGoingUsed() {
-  try {
-    const store = readStore();
-    return store.savedProgress?.keepGoingUsed === true;
-  } catch {
-    return false;
-  }
+  // The one-use-per-level flag lives in gameState, not in storage: reading
+  // the store made the offer unlimited when storage is blocked and stale
+  // after a retry save. continueSavedGame() restores it from the save.
+  return gameState.keepGoingUsed === true;
 }
 
 

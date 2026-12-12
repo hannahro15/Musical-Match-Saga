@@ -88,6 +88,7 @@ jest.mock('../src/ui.js', () => ({
 jest.mock('../src/levelOutcomes.js', () => ({
   handleLevelWin: jest.fn(),
   handleLevelLose: jest.fn(),
+  restoreBestScoreAtStart: jest.fn(),
 }));
 
 import * as storageMock from '../src/storage.js';

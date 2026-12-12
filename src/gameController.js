@@ -11,7 +11,7 @@ import {
   updateHighScoreDisplay,
   updateTimerDisplay
 } from './ui.js';
-import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveLevelStart, canSave, saveTimerMode, isValidSaveExceptBoard, isValidBoardState } from './storage.js';
+import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveLevelStart, canSave, saveTimerMode, saveBestScoreAtStart, isValidSaveExceptBoard, isValidBoardState } from './storage.js';
 import {
   getSafeSymbol,
   hasPossibleMoves,
@@ -20,7 +20,7 @@ import {
 } from './board.js';
 import { BOARD_SIZE, SYMBOLS, INITIAL_LIVES, TIMER_MODES } from './constants.js';
 import { gameState, isObjectiveKey, setSelectedCell, resetGameState } from './gameState.js';
-import { handleLevelLose } from './levelOutcomes.js';
+import { handleLevelLose, restoreBestScoreAtStart } from './levelOutcomes.js';
 import { setGameBoardRef, boardEventHandlers } from './boardEventHandlers.js';
 import { startTimer, stopTimer, pauseTimerForModal } from './timer.js';
 import { showKeepGoingModal } from './boardController.js';
@@ -274,6 +274,9 @@ export function useThisTab() {
       if (!saveLevelStart(levelEndSave.level, levelEndSave.lives, levelEndSave.totalScore, gameState.timerMode, levelEndSave.keepGoingUsed === true)) {
         reportSaveFailureOnce();
       }
+      if (levelEndSave.bestScoreAtStart !== undefined) {
+        saveBestScoreAtStart(levelEndSave.bestScoreAtStart);
+      }
     } else {
       // The other tab may have saved after this game ended; drop that save so
       // Continue cannot reopen it, and say so if it can't be removed.
@@ -479,6 +482,9 @@ function continueSavedGame() {
   // Restore the one-use-per-level flag from the save so a reload can't
   // bring the Keep Going offer back on a level that already used it.
   gameState.keepGoingUsed = savedProgress.keepGoingUsed === true;
+  // Bring back the best-score baseline from before this game started, so
+  // the final result can still tell a record from a non-record.
+  restoreBestScoreAtStart(savedProgress.bestScoreAtStart);
   
   hideGameOver();
   showGameUI();

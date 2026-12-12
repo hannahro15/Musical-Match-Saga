@@ -1,7 +1,7 @@
 // levelOutcomes.js - Handles win/lose outcomes for levels
 import { gameState } from './gameState.js';
 import { LEVELS } from './levels.js';
-import { getHighScore, saveHighScore, saveHighestLevel, saveLevelStart } from './storage.js';
+import { getHighScore, saveHighScore, saveHighestLevel, saveLevelStart, saveBestScoreAtStart } from './storage.js';
 import { announce, formatScore } from './utils.js';
 import { reportSaveFailureOnce, clearProgressOrReport } from './saveFailureNotice.js';
 import { stopTimer } from './timer.js';
@@ -15,6 +15,17 @@ let bestScoreAtStart = null;
 
 export function resetBestScoreAtStart() {
     bestScoreAtStart = null;
+}
+
+export function getBestScoreAtStart() {
+    return bestScoreAtStart;
+}
+
+// Bring the baseline back after a reload from the saved game. Old saves
+// without the field restore to null, so rememberBestScore() falls back to
+// the current best score as before.
+export function restoreBestScoreAtStart(value) {
+    bestScoreAtStart = Number.isInteger(value) && value >= 0 ? value : null;
 }
 
 // Call before saving a score. A new game starts at level 1, and nothing in a
@@ -148,9 +159,10 @@ export function handleLevelWin() {
     // Keep the live state on the completed level until Next Level is pressed.
     if (!saveHighestLevel(gameState.level).saved) {reportSaveFailureOnce();}
     if (!saveLevelStart(gameState.level + 1, gameState.lives, gameState.totalScore, gameState.timerMode)) {reportSaveFailureOnce();}
+    saveBestScoreAtStart(bestScoreAtStart);
     // Remember what the result dialog saved, so useThisTab() can re-apply it;
     // autoSaveProgress() does nothing once levelComplete is true.
-    gameState.levelEndSave = { level: gameState.level + 1, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: false };
+    gameState.levelEndSave = { level: gameState.level + 1, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: false, bestScoreAtStart };
 
     // Show next level modal and ensure Next Level button is visible
     const nextLevelModal = document.getElementById('nextLevelModal');
@@ -225,14 +237,16 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
     // before saving or retrying, while preserving the completed levels' total.
     gameState.totalScore = Math.max(0, gameState.totalScore - gameState.score);
     gameState.score = 0;
+    rememberBestScore();
     const scoreEl = document.getElementById('scoreDisplay');
     const totalEl = document.getElementById('totalScoreDisplay');
     if (scoreEl) {updateScoreDisplay(scoreEl, gameState.score);}
     if (totalEl) {updateTotalScoreDisplay(totalEl, gameState.totalScore);}
     if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, gameState.keepGoingUsed)) {reportSaveFailureOnce();}
+    saveBestScoreAtStart(bestScoreAtStart);
     // Remember what the result dialog saved, so useThisTab() can re-apply it;
     // autoSaveProgress() does nothing once levelComplete is true.
-    gameState.levelEndSave = { level: gameState.level, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: gameState.keepGoingUsed === true };
+    gameState.levelEndSave = { level: gameState.level, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: gameState.keepGoingUsed === true, bestScoreAtStart };
 
     // Toggle UI elements for restart
     if (restartContainer) {

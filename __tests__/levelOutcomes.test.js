@@ -1,7 +1,7 @@
 // levelOutcomes.test.js - Unit tests for levelOutcomes.js
 // Add your tests here
 import { gameState, resetGameState } from '../src/gameState.js';
-import { handleLevelWin, handleLevelLose, resetBestScoreAtStart } from '../src/levelOutcomes.js';
+import { handleLevelWin, handleLevelLose, resetBestScoreAtStart, restoreBestScoreAtStart, getBestScoreAtStart } from '../src/levelOutcomes.js';
 import { LEVELS } from '../src/levels.js';
 import { getHighScore, getHighestLevel, loadGameProgress, saveGameProgress, saveHighScore, saveHighestLevel, isValidSaveExceptBoard } from '../src/storage.js';
 import { BOARD_SIZE, SYMBOLS, TIMER_MODES, MOVE_BONUS, TIME_BONUS } from '../src/constants.js';
@@ -91,6 +91,7 @@ describe('levelOutcomes', () => {
       boardState: [],
       objectives: Object.fromEntries(nextConfig.objectives.map(({ label, count }) => [label + 'Left', count])),
       keepGoingUsed: false,
+      bestScoreAtStart: 600,
       timestamp: expect.any(Number)
     });
     expect(isValidSaveExceptBoard(progress)).toBe(true);
@@ -101,7 +102,7 @@ describe('levelOutcomes', () => {
     expect(gameState.levelComplete).toBe(true);
     expect(gameState.score).toBe(100 + bonus);
     expect(gameState.totalScore).toBe(300 + bonus);
-    expect(gameState.levelEndSave).toEqual({ level: level + 1, lives: 2, totalScore: 300 + bonus, keepGoingUsed: false });
+    expect(gameState.levelEndSave).toEqual({ level: level + 1, lives: 2, totalScore: 300 + bonus, keepGoingUsed: false, bestScoreAtStart: 600 });
   });
 
   test.each([1, LEVELS.length - 1].flatMap(level =>
@@ -125,13 +126,14 @@ describe('levelOutcomes', () => {
       boardState: [],
       objectives: Object.fromEntries(config.objectives.map(({ label, count }) => [label + 'Left', count])),
       keepGoingUsed: false,
+      bestScoreAtStart: 900,
       timestamp: expect.any(Number)
     });
     expect(isValidSaveExceptBoard(loadGameProgress())).toBe(true);
     expect(gameState.totalScore).toBe(200);
     expect(gameState.score).toBe(0);
     expect(gameState.levelComplete).toBe(true);
-    expect(gameState.levelEndSave).toEqual({ level, lives: 2, totalScore: 200, keepGoingUsed: false });
+    expect(gameState.levelEndSave).toEqual({ level, lives: 2, totalScore: 200, keepGoingUsed: false, bestScoreAtStart: 900 });
     expect(gameState.timerActive).toBe(false);
     expect(getHighScore()).toBe(900);
     expect(getHighestLevel()).toBe(LEVELS.length);
@@ -151,7 +153,7 @@ describe('levelOutcomes', () => {
     // The retry save keeps the used flag so a reload cannot bring the
     // offer back on this level.
     expect(loadGameProgress().keepGoingUsed).toBe(true);
-    expect(gameState.levelEndSave).toEqual({ level: 1, lives: 2, totalScore: 200, keepGoingUsed: true });
+    expect(gameState.levelEndSave).toEqual({ level: 1, lives: 2, totalScore: 200, keepGoingUsed: true, bestScoreAtStart: 900 });
     expect(isValidSaveExceptBoard(loadGameProgress())).toBe(true);
   });
 
@@ -842,6 +844,84 @@ describe('levelOutcomes', () => {
       gameState.level = LEVELS.length;
       handleLevelWin();
       expect(document.querySelector('.win-celebration')).toBeNull();
+    });
+  });
+
+  describe('bestScoreAtStart persistence (#399)', () => {
+    test('winning a level saves the pre-game best with the save', () => {
+      saveHighScore(900);
+      resetGameState(LEVELS[0]);
+      Object.assign(gameState, { level: 1, lives: 3, score: 100, totalScore: 950, movesLeft: 0, timer: 0 });
+      document.body.innerHTML = `
+        <div id="nextLevelModal" class="hidden"></div>
+        <p id="levelScore" class="hidden"></p>`;
+
+      handleLevelWin();
+
+      expect(loadGameProgress().bestScoreAtStart).toBe(900);
+      expect(gameState.levelEndSave.bestScoreAtStart).toBe(900);
+    });
+
+    test('a lost level keeps the baseline in the retry save', () => {
+      saveHighScore(900);
+      resetGameState(LEVELS[0]);
+      Object.assign(gameState, { level: 2, lives: 3, score: 100, totalScore: 300, movesLeft: 0, timer: 0 });
+
+      handleLevelLose(null, null, null);
+
+      expect(loadGameProgress().bestScoreAtStart).toBe(900);
+      expect(gameState.levelEndSave.bestScoreAtStart).toBe(900);
+    });
+
+    test('mid-level autosaves keep the baseline', () => {
+      saveHighScore(900);
+      resetGameState(LEVELS[0]);
+      Object.assign(gameState, { level: 2, lives: 3, score: 100, totalScore: 300, movesLeft: 0, timer: 0 });
+      handleLevelLose(null, null, null);
+
+      gameState.score = 40;
+      gameState.totalScore = 240;
+      saveGameProgress(gameState, []);
+
+      expect(loadGameProgress().bestScoreAtStart).toBe(900);
+    });
+
+    test('a reloaded game still announces a new best at the end', () => {
+      // Pre-game best is 900; the game reaches 950 on level 1.
+      saveHighScore(900);
+      resetGameState(LEVELS[0]);
+      Object.assign(gameState, { level: 1, lives: 3, score: 100, totalScore: 950, movesLeft: 0, timer: 0 });
+      document.body.innerHTML = `
+        <div id="nextLevelModal" class="hidden"></div>
+        <p id="levelScore" class="hidden"></p>`;
+      handleLevelWin();
+      expect(loadGameProgress().bestScoreAtStart).toBe(900);
+
+      // A page reload drops the module state; Continue restores it.
+      resetBestScoreAtStart();
+      restoreBestScoreAtStart(loadGameProgress().bestScoreAtStart);
+
+      // Finish the game with a new record.
+      Object.assign(gameState, { level: 2, lives: 1, score: 0, totalScore: 950 });
+      document.body.innerHTML = `
+        <div id="gameOverModal" class="hidden">
+          <p id="gameOverNewBest" class="hidden"></p>
+          <p id="gameOverFinalScore"></p>
+          <p id="gameOverLevel"></p>
+        </div>`;
+      handleLevelLose(null, null, null);
+
+      expect(document.getElementById('gameOverNewBest').classList.contains('hidden')).toBe(false);
+    });
+
+    test('restore rejects malformed baselines instead of trusting the save', () => {
+      restoreBestScoreAtStart('nope');
+      expect(getBestScoreAtStart()).toBeNull();
+      restoreBestScoreAtStart(-3);
+      expect(getBestScoreAtStart()).toBeNull();
+      restoreBestScoreAtStart(500);
+      expect(getBestScoreAtStart()).toBe(500);
+      resetBestScoreAtStart();
     });
   });
 });

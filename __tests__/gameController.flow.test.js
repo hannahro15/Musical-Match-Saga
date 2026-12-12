@@ -70,7 +70,7 @@ jest.mock('../src/boardEventHandlers.js', () => ({
 jest.mock('../src/ui.js', () => ({
   // Real implementation so timer-display assertions reflect actual DOM behavior.
   updateTimerDisplay: (timerDisplay, timer) => {
-    if (!timerDisplay) return;
+    if (!timerDisplay) {return;}
     timerDisplay.textContent = `Time: ${timer}s`;
     if (timerDisplay.classList) {
       timerDisplay.classList.toggle('low-time', timer <= 10 && timer > 0);
@@ -122,7 +122,7 @@ function validBoard(symbol = SYMBOLS[0]) {
 
 function el(startHidden = false) {
   const e = document.createElement('div');
-  if (startHidden) e.classList.add('hidden');
+  if (startHidden) {e.classList.add('hidden');}
   return e;
 }
 
@@ -773,7 +773,7 @@ describe('gameController flow', () => {
         const cell = document.createElement('div');
         cell.className = 'cell';
         cell.textContent = symbol;
-        if (special) cell.dataset.special = special;
+        if (special) {cell.dataset.special = special;}
         dom.gameBoard.appendChild(cell);
       }
     }

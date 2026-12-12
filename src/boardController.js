@@ -54,7 +54,7 @@ function getGroupCells(group) {
 }
 
 function getAllBoardCells() {
-  if (!gameBoard) return [];
+  if (!gameBoard) {return [];}
   const cells = Array.from(gameBoard.querySelectorAll('.cell'));
   return cells.length > 0 ? cells : Array.from(gameBoard.children);
 }
@@ -63,7 +63,7 @@ function findCellPosition(cellGrid, target) {
   for (let row = 0; row < cellGrid.length; row++) {
     const rowCells = cellGrid[row] || [];
     for (let col = 0; col < rowCells.length; col++) {
-      if (rowCells[col] === target) return { row, col };
+      if (rowCells[col] === target) {return { row, col };}
     }
   }
   return null;
@@ -82,11 +82,11 @@ function collectSpecialClears(initialCells, initialQueue, cellGrid, allCells, pr
   while (queue.length > 0) {
     const item = queue.shift();
     const cell = item.cell || item;
-    if (!cell || activatedSet.has(cell)) continue;
+    if (!cell || activatedSet.has(cell)) {continue;}
 
     const tile = getTileData(cell);
     const special = item.special || tile.special;
-    if (!special) continue;
+    if (!special) {continue;}
 
     activatedSet.add(cell);
     const pos = findCellPosition(cellGrid, cell);
@@ -101,33 +101,33 @@ function collectSpecialClears(initialCells, initialQueue, cellGrid, allCells, pr
     const affected = [];
     if (special === 'board-clear') {
       allCells.forEach(c => {
-        if (getTileData(c).symbol) affected.push(c);
+        if (getTileData(c).symbol) {affected.push(c);}
       });
     } else if (special === 'cross-clear') {
       if (pos) {
-        (cellGrid[pos.row] || []).forEach(c => { if (c) affected.push(c); });
-        cellGrid.forEach(rowCells => { if (rowCells[pos.col]) affected.push(rowCells[pos.col]); });
+        (cellGrid[pos.row] || []).forEach(c => { if (c) {affected.push(c);} });
+        cellGrid.forEach(rowCells => { if (rowCells[pos.col]) {affected.push(rowCells[pos.col]);} });
       }
     } else if (special === SPECIAL_TYPES.ROW_CLEAR) {
       if (pos) {
-        (cellGrid[pos.row] || []).forEach(c => { if (c) affected.push(c); });
+        (cellGrid[pos.row] || []).forEach(c => { if (c) {affected.push(c);} });
       }
     } else if (special === SPECIAL_TYPES.COL_CLEAR) {
       if (pos) {
-        cellGrid.forEach(rowCells => { if (rowCells[pos.col]) affected.push(rowCells[pos.col]); });
+        cellGrid.forEach(rowCells => { if (rowCells[pos.col]) {affected.push(rowCells[pos.col]);} });
       }
     } else if (special === SPECIAL_TYPES.COLOR_BOMB) {
       const targetSymbol = item.targetSymbol ?? tile.symbol;
       affected.push(cell);
       if (targetSymbol) {
         allCells.forEach(c => {
-          if (getTileData(c).symbol === targetSymbol) affected.push(c);
+          if (getTileData(c).symbol === targetSymbol) {affected.push(c);}
         });
       }
     }
 
     for (const affCell of affected) {
-      if (!affCell) continue;
+      if (!affCell) {continue;}
       cellsToClear.add(affCell);
       if (!activatedSet.has(affCell) && getTileData(affCell).special) {
         queue.push({ cell: affCell });
@@ -145,7 +145,7 @@ function collectSpecialClears(initialCells, initialQueue, cellGrid, allCells, pr
  * @param {HTMLElement} targetCell
  */
 export async function trySwap(sourceCell, targetCell) {
-  if (gameState.isResolving || gameState.levelComplete || !gameState.timerActive || gameState.movesLeft <= 0) return;
+  if (gameState.isResolving || gameState.levelComplete || !gameState.timerActive || gameState.movesLeft <= 0) {return;}
   gameState.isResolving = true;
 
   try {
@@ -157,11 +157,11 @@ export async function trySwap(sourceCell, targetCell) {
     setSelectedCell(null);
 
     const swapResult = await swapAndCheckMatch(sourceCell, targetCell);
-    if (gameState.levelComplete) return;
+    if (gameState.levelComplete) {return;}
 
     if (swapResult) {
       const result = await resolveAllMatchesAndDrop(swapResult);
-      if (gameState.levelComplete) return;
+      if (gameState.levelComplete) {return;}
       const { scoreGained, matchedCounts, config } = result;
       updateScoreAndObjectives(scoreGained, matchedCounts, config);
 
@@ -170,9 +170,9 @@ export async function trySwap(sourceCell, targetCell) {
 
       if (checkWinCondition(config)) {
         await wait(250); // Animation delay for match clear
-        if (gameState.levelComplete) return;
+        if (gameState.levelComplete) {return;}
         const { handleLevelWin } = await import('./levelOutcomes.js');
-        if (!gameState.levelComplete) handleLevelWin();
+        if (!gameState.levelComplete) {handleLevelWin();}
         return;
       }
     }
@@ -187,7 +187,7 @@ export async function trySwap(sourceCell, targetCell) {
         return;
       }
       const { handleLevelLose } = await import('./levelOutcomes.js');
-      if (gameState.levelComplete) return;
+      if (gameState.levelComplete) {return;}
       const restartLevelModal = document.getElementById('restartLevelModal');
       const confirmRestartBtn = document.getElementById('confirmRestartBtn');
       const confirmNextLevelBtn = document.getElementById('confirmNextLevelBtn');
@@ -218,7 +218,7 @@ async function swapAndCheckMatch(sourceCell, targetCell) {
   updateCellClass(sourceCell);
   updateCellClass(targetCell);
   await wait(180);
-  if (gameState.levelComplete) return null;
+  if (gameState.levelComplete) {return null;}
 
   if (!specialSwap) {
     const matches = findMatches(gameBoard, BOARD_SIZE);
@@ -242,8 +242,8 @@ async function swapAndCheckMatch(sourceCell, targetCell) {
 
 function chooseSpawnCell(cells, swapContext) {
   if (swapContext) {
-    if (cells.includes(swapContext.targetCell)) return swapContext.targetCell;
-    if (cells.includes(swapContext.sourceCell)) return swapContext.sourceCell;
+    if (cells.includes(swapContext.targetCell)) {return swapContext.targetCell;}
+    if (cells.includes(swapContext.sourceCell)) {return swapContext.sourceCell;}
   }
   return cells[Math.floor(cells.length / 2)];
 }
@@ -389,12 +389,12 @@ async function resolveAllMatchesAndDrop(swapContext = null) {
     // Mark cleared cells and count them toward objectives (newly spawned specials stay on the board).
     const clearedCellsList = [];
     for (const cell of cellsToClear) {
-      if (spawnMap.has(cell)) continue;
+      if (spawnMap.has(cell)) {continue;}
       clearedCellsList.push(cell);
-      if (!reduceMotion) cell.classList.add('matched');
+      if (!reduceMotion) {cell.classList.add('matched');}
       const { symbol } = getTileData(cell);
       config.objectives.forEach(obj => {
-        if (symbol === obj.symbol) matchedCounts[obj.label]++;
+        if (symbol === obj.symbol) {matchedCounts[obj.label]++;}
       });
     }
 
@@ -441,7 +441,7 @@ async function resolveAllMatchesAndDrop(swapContext = null) {
 
     if (!reduceMotion) {
       await wait(MATCH_CLEAR_DURATION_MS);
-      if (gameState.levelComplete) return { scoreGained, matchedCounts, config };
+      if (gameState.levelComplete) {return { scoreGained, matchedCounts, config };}
     }
 
     for (const cell of cellsToClear) {
@@ -457,7 +457,7 @@ async function resolveAllMatchesAndDrop(swapContext = null) {
     if (!reduceMotion) {
       await wait(TILE_DROP_DURATION_MS);
       clearDropClasses(gameBoard);
-      if (gameState.levelComplete) return { scoreGained, matchedCounts, config };
+      if (gameState.levelComplete) {return { scoreGained, matchedCounts, config };}
     }
     wireUpCellEvents(
       gameBoard,
@@ -472,7 +472,7 @@ async function resolveAllMatchesAndDrop(swapContext = null) {
     matches = findMatches(gameBoard, BOARD_SIZE);
     if (matches.length === 0 && !hasPossibleMoves(gameBoard, BOARD_SIZE)) {
       const { reshuffleBoard } = await import('./board.js');
-      if (gameState.levelComplete) return { scoreGained, matchedCounts, config };
+      if (gameState.levelComplete) {return { scoreGained, matchedCounts, config };}
       reshuffleBoard(gameBoard, BOARD_SIZE, SYMBOLS, getSafeSymbol, hasPossibleMoves, () => wireUpCellEvents(
         gameBoard,
         BOARD_SIZE,
@@ -502,7 +502,7 @@ function updateScoreAndObjectives(scoreGained, matchedCounts, config) {
   updateTotalScoreDisplay(totalScoreDisplay, gameState.totalScore);
   config.objectives.forEach(obj => {
     const key = obj.label + 'Left';
-    if (typeof gameState[key] !== 'number') gameState[key] = obj.count;
+    if (typeof gameState[key] !== 'number') {gameState[key] = obj.count;}
     if (matchedCounts[obj.label] > 0) {
       gameState[key] = Math.max(0, gameState[key] - matchedCounts[obj.label]);
     }
@@ -571,7 +571,7 @@ function getComboBonus(matches, chainCount) {
  * @param {number} [comboLevel]
  */
 function showScorePopup(points, cells, type = 'score', comboLevel = 1) {
-  if (!gameBoard || !points || !cells?.length) return;
+  if (!gameBoard || !points || !cells?.length) {return;}
 
   const popup = document.createElement('div');
   popup.className = `score-popup${type === 'combo' ? ' combo-popup' : ''}`;

@@ -11,16 +11,16 @@ import { announce } from './utils.js';
  */
 function getSwipeTargetIndex(sourceIndex, deltaX, deltaY, BOARD_SIZE, allCellsLength) {
     const MIN_SWIPE_DISTANCE = 20;
-    if (Math.abs(deltaX) < MIN_SWIPE_DISTANCE && Math.abs(deltaY) < MIN_SWIPE_DISTANCE) return -1;
+    if (Math.abs(deltaX) < MIN_SWIPE_DISTANCE && Math.abs(deltaY) < MIN_SWIPE_DISTANCE) {return -1;}
 
     if (Math.abs(deltaX) > Math.abs(deltaY)) {
         // Horizontal swipe
-        if (deltaX > 0 && sourceIndex % BOARD_SIZE < BOARD_SIZE - 1) return sourceIndex + 1;
-        if (deltaX < 0 && sourceIndex % BOARD_SIZE > 0) return sourceIndex - 1;
+        if (deltaX > 0 && sourceIndex % BOARD_SIZE < BOARD_SIZE - 1) {return sourceIndex + 1;}
+        if (deltaX < 0 && sourceIndex % BOARD_SIZE > 0) {return sourceIndex - 1;}
     } else {
         // Vertical swipe
-        if (deltaY > 0 && sourceIndex + BOARD_SIZE < allCellsLength) return sourceIndex + BOARD_SIZE;
-        if (deltaY < 0 && sourceIndex - BOARD_SIZE >= 0) return sourceIndex - BOARD_SIZE;
+        if (deltaY > 0 && sourceIndex + BOARD_SIZE < allCellsLength) {return sourceIndex + BOARD_SIZE;}
+        if (deltaY < 0 && sourceIndex - BOARD_SIZE >= 0) {return sourceIndex - BOARD_SIZE;}
     }
     return -1;
 }
@@ -30,7 +30,7 @@ function getSwipeTargetIndex(sourceIndex, deltaX, deltaY, BOARD_SIZE, allCellsLe
  */
 export function handleDragStart(event, gameState, setDraggedCell) {
     if (gameState.isResolving) { event.preventDefault(); return; }
-    if (!event.target.classList.contains('cell')) return;
+    if (!event.target.classList.contains('cell')) {return;}
     setDraggedCell(event.target);
     // Firefox only starts a drag when data is set in dragstart
     if (event.dataTransfer) {
@@ -44,7 +44,7 @@ export function handleDragStart(event, gameState, setDraggedCell) {
  */
 export async function handleDrop(event, gameState, draggedCell, setDraggedCell, areAdjacent, trySwap) {
     event.preventDefault();
-    if (gameState.isResolving || !draggedCell) return;
+    if (gameState.isResolving || !draggedCell) {return;}
     const targetCell = event.target;
     if (targetCell.classList.contains('cell') && areAdjacent(draggedCell, targetCell)) {
         await trySwap(draggedCell, targetCell);
@@ -56,10 +56,10 @@ export async function handleDrop(event, gameState, draggedCell, setDraggedCell, 
  * Handles touch start event for a cell.
  */
 export function handleTouchStart(event, gameState, setTouchStartCell, setTouchStartX, setTouchStartY) {
-    if (gameState.isResolving) return;
+    if (gameState.isResolving) {return;}
     const touch = event.touches[0];
     const cell = document.elementFromPoint(touch.clientX, touch.clientY);
-    if (!cell?.classList.contains('cell')) return;
+    if (!cell?.classList.contains('cell')) {return;}
     setTouchStartCell(cell);
     setTouchStartX(touch.clientX);
     setTouchStartY(touch.clientY);
@@ -79,7 +79,7 @@ export async function handleTouchEnd(
     gameBoard,
     trySwap
 ) {
-    if (gameState.isResolving || !touchStartCell) return;
+    if (gameState.isResolving || !touchStartCell) {return;}
 
     const touch = event.changedTouches[0];
     const deltaX = touch.clientX - touchStartX;
@@ -88,7 +88,7 @@ export async function handleTouchEnd(
 
     const allCells = Array.from(gameBoard.querySelectorAll('.cell'));
     const sourceIndex = allCells.indexOf(touchStartCell);
-    if (sourceIndex === -1) return;
+    if (sourceIndex === -1) {return;}
 
     const targetIndex = getSwipeTargetIndex(sourceIndex, deltaX, deltaY, BOARD_SIZE, allCells.length);
     if (targetIndex !== -1) {
@@ -114,9 +114,9 @@ export async function handleTouchEnd(
  * @param {Function} trySwap
  */
 export async function handleCellActivate(event, gameState, setSelectedCell, areAdjacent, trySwap) {
-    if (gameState.isResolving) return;
+    if (gameState.isResolving) {return;}
     const cell = event.currentTarget;
-    if (!cell?.classList?.contains('cell')) return;
+    if (!cell?.classList?.contains('cell')) {return;}
 
     const selectedCell = gameState.selectedCell;
 

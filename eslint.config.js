@@ -13,7 +13,14 @@ export default [
       }
     },
     rules: {
-      'no-unused-vars': ['warn', { argsIgnorePattern: '^_' }]
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      'prefer-const': 'error',
+      'no-var': 'error',
+      eqeqeq: ['error', 'always'],
+      curly: 'error',
+      'no-duplicate-imports': 'error',
+      'no-shadow': ['error', { builtinGlobals: false }],
+      'no-console': ['error', { allow: ['warn', 'error'] }]
     }
   },
   {
@@ -31,7 +38,15 @@ export default [
       // gameController.test.js reassigns properties on the `dom` namespace
       // import to mock DOM elements — not spec-legal ESM, but Babel/Jest
       // transpile it to a mutable object, so it works here in practice.
-      'no-import-assign': 'off'
+      'no-import-assign': 'off',
+      'no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      'prefer-const': 'error',
+      'no-var': 'error',
+      eqeqeq: ['error', 'always'],
+      curly: 'error',
+      'no-duplicate-imports': 'error',
+      'no-shadow': ['error', { builtinGlobals: false }],
+      'no-console': ['error', { allow: ['warn', 'error'] }]
     }
   },
   {

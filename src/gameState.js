@@ -1,7 +1,7 @@
 // gameState.js - Handles game state object and state-reset logic
 import { INITIAL_LIVES, TIMER_MODES } from './constants.js';
 
-export let gameState = {
+export const gameState = {
   movesLeft: 0,
   score: 0,
   totalScore: 0,
@@ -36,7 +36,7 @@ export function resetGameState(config) {
   gameState.movesLeft = config.moves;
   gameState.score = 0;
   Object.keys(gameState).forEach(key => {
-    if (isObjectiveKey(key)) delete gameState[key];
+    if (isObjectiveKey(key)) {delete gameState[key];}
   });
   if (config.objectives && Array.isArray(config.objectives)) {
     config.objectives.forEach(obj => {

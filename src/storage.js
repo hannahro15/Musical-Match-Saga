@@ -155,8 +155,8 @@ function isWholeNumberInRange(value, min, max) {
 const VALID_SPECIALS = new Set(Object.values(SPECIAL_TYPES));
 
 function isValidBoardCell(cell) {
-  if (cell === '' || SYMBOLS.includes(cell)) return true;
-  if (!cell || typeof cell !== 'object' || Array.isArray(cell)) return false;
+  if (cell === '' || SYMBOLS.includes(cell)) {return true;}
+  if (!cell || typeof cell !== 'object' || Array.isArray(cell)) {return false;}
   const validSymbol = cell.symbol === '' || SYMBOLS.includes(cell.symbol);
   const validSpecial = cell.special === null || cell.special === undefined ||
     (cell.symbol !== '' && VALID_SPECIALS.has(cell.special));
@@ -180,19 +180,19 @@ export function isValidBoardState(boardState) {
 
 // True if everything in a save except the board is usable.
 export function isValidSaveExceptBoard(save) {
-  if (!save || typeof save !== 'object' || Array.isArray(save)) return false;
+  if (!save || typeof save !== 'object' || Array.isArray(save)) {return false;}
 
-  if (!isWholeNumberInRange(save.level, 1, LEVELS.length)) return false;
-  if (!isWholeNumberInRange(save.lives, 1, INITIAL_LIVES)) return false;
+  if (!isWholeNumberInRange(save.level, 1, LEVELS.length)) {return false;}
+  if (!isWholeNumberInRange(save.lives, 1, INITIAL_LIVES)) {return false;}
   for (const field of ['movesLeft', 'timer', 'score', 'totalScore']) {
-    if (!isNumberAtLeastZero(save[field])) return false;
+    if (!isNumberAtLeastZero(save[field])) {return false;}
   }
 
   const objectives = save.objectives;
-  if (!objectives || typeof objectives !== 'object' || Array.isArray(objectives)) return false;
+  if (!objectives || typeof objectives !== 'object' || Array.isArray(objectives)) {return false;}
   const expectedKeys = (LEVELS[save.level - 1].objectives || []).map((o) => o.label + 'Left');
   const savedKeys = Object.keys(objectives);
-  if (savedKeys.length !== expectedKeys.length) return false;
+  if (savedKeys.length !== expectedKeys.length) {return false;}
   return expectedKeys.every(
     (key) => Object.prototype.hasOwnProperty.call(objectives, key) && isNumberAtLeastZero(objectives[key])
   );
@@ -213,7 +213,7 @@ export function getTimerMode() {
 }
 
 export function saveTimerMode(mode) {
-  if (!Object.prototype.hasOwnProperty.call(TIMER_MODES, mode)) return false;
+  if (!Object.prototype.hasOwnProperty.call(TIMER_MODES, mode)) {return false;}
   try {
     localStorage.setItem(TIMER_MODE_KEY, mode);
     return true;

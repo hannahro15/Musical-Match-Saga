@@ -28,7 +28,7 @@ function rememberBestScore() {
 // Show the "New best score!" line of a result modal only when a record was set.
 function toggleNewBest(id, isNewBest) {
     const line = document.getElementById(id);
-    if (line) line.classList.toggle('hidden', !isNewBest);
+    if (line) {line.classList.toggle('hidden', !isNewBest);}
 }
 
 const WIN_CELEBRATION_NOTES = ['🎵', '🎶', '🎵', '🎶', '🎼', '🎵', '🎶', '✨'];
@@ -41,7 +41,7 @@ function prefersReducedMotion() {
 }
 
 function launchWinCelebration(isFinalLevel) {
-    if (typeof document === 'undefined' || !document.body || prefersReducedMotion()) return;
+    if (typeof document === 'undefined' || !document.body || prefersReducedMotion()) {return;}
 
     const symbols = isFinalLevel ? FINAL_CELEBRATION_NOTES : WIN_CELEBRATION_NOTES;
     const container = document.createElement('div');
@@ -80,7 +80,7 @@ function launchWinCelebration(isFinalLevel) {
     container.addEventListener('animationend', (event) => {
         event.target?.remove?.();
         remaining -= 1;
-        if (remaining <= 0) cleanup();
+        if (remaining <= 0) {cleanup();}
     });
 
     timerId = window.setTimeout(cleanup, totalCleanupMs);
@@ -100,8 +100,8 @@ function applyWinBonus() {
 
     const scoreEl = document.getElementById('scoreDisplay');
     const totalEl = document.getElementById('totalScoreDisplay');
-    if (scoreEl) updateScoreDisplay(scoreEl, gameState.score);
-    if (totalEl) updateTotalScoreDisplay(totalEl, gameState.totalScore);
+    if (scoreEl) {updateScoreDisplay(scoreEl, gameState.score);}
+    if (totalEl) {updateTotalScoreDisplay(totalEl, gameState.totalScore);}
 }
 
 export function handleLevelWin() {
@@ -116,7 +116,7 @@ export function handleLevelWin() {
     // Save the best score after every level won, not only the last. It is
     // saved silently: only the final results announce a new best.
     rememberBestScore();
-    if (!saveHighScore(gameState.totalScore).saved) reportSaveFailureOnce();
+    if (!saveHighScore(gameState.totalScore).saved) {reportSaveFailureOnce();}
 
     if (isFinalLevel) {
         const finalScore = gameState.totalScore;
@@ -125,7 +125,7 @@ export function handleLevelWin() {
         // The score is already saved, so compare with the best from the start.
         const isNewBest = finalScore > bestScoreAtStart;
         resetBestScoreAtStart();
-        if (!saveHighestLevel(LEVELS.length).saved) reportSaveFailureOnce();
+        if (!saveHighestLevel(LEVELS.length).saved) {reportSaveFailureOnce();}
         clearProgressOrReport();
         // The game is over, so there is no save for useThisTab() to re-apply.
         gameState.levelEndSave = null;
@@ -136,7 +136,7 @@ export function handleLevelWin() {
             congratsFinalScore.textContent = `Total Score: ${formatScore(finalScore)}`;
         }
         toggleNewBest('congratsNewBest', isNewBest);
-        if (congratsModal) congratsModal.classList.remove('hidden');
+        if (congratsModal) {congratsModal.classList.remove('hidden');}
         launchWinCelebration(true);
         announce(isNewBest
             ? `Congratulations! You completed all levels. New best score: ${formatScore(finalScore)}!`
@@ -146,8 +146,8 @@ export function handleLevelWin() {
 
     // Save before showing the modal, so leaving now resumes the next level.
     // Keep the live state on the completed level until Next Level is pressed.
-    if (!saveHighestLevel(gameState.level).saved) reportSaveFailureOnce();
-    if (!saveLevelStart(gameState.level + 1, gameState.lives, gameState.totalScore, gameState.timerMode)) reportSaveFailureOnce();
+    if (!saveHighestLevel(gameState.level).saved) {reportSaveFailureOnce();}
+    if (!saveLevelStart(gameState.level + 1, gameState.lives, gameState.totalScore, gameState.timerMode)) {reportSaveFailureOnce();}
     // Remember what the result dialog saved, so useThisTab() can re-apply it;
     // autoSaveProgress() does nothing once levelComplete is true.
     gameState.levelEndSave = { level: gameState.level + 1, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: false };
@@ -164,8 +164,8 @@ export function handleLevelWin() {
         levelScore.textContent = `Score: ${formatScore(gameState.score)}`;
         levelScore.classList.remove('hidden');
     }
-    if (nextLevelModal) nextLevelModal.classList.remove('hidden');
-    if (confirmNextLevelBtn) confirmNextLevelBtn.classList.remove('hidden');
+    if (nextLevelModal) {nextLevelModal.classList.remove('hidden');}
+    if (confirmNextLevelBtn) {confirmNextLevelBtn.classList.remove('hidden');}
     launchWinCelebration(false);
     announce(`Level ${gameState.level} complete! Score: ${formatScore(gameState.score)}. Ready for the next challenge.`);
 }
@@ -195,7 +195,7 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
         // Save the score if it's a record. Earlier levels may have saved it
         // already, so compare with the best from when the game started.
         rememberBestScore();
-        if (!saveHighScore(finalScore).saved) reportSaveFailureOnce();
+        if (!saveHighScore(finalScore).saved) {reportSaveFailureOnce();}
         const isNewBest = finalScore > bestScoreAtStart;
         resetBestScoreAtStart();
         clearProgressOrReport();
@@ -227,9 +227,9 @@ export function handleLevelLose(restartContainer, restartBtn, nextLevelBtn) {
     gameState.score = 0;
     const scoreEl = document.getElementById('scoreDisplay');
     const totalEl = document.getElementById('totalScoreDisplay');
-    if (scoreEl) updateScoreDisplay(scoreEl, gameState.score);
-    if (totalEl) updateTotalScoreDisplay(totalEl, gameState.totalScore);
-    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, gameState.keepGoingUsed)) reportSaveFailureOnce();
+    if (scoreEl) {updateScoreDisplay(scoreEl, gameState.score);}
+    if (totalEl) {updateTotalScoreDisplay(totalEl, gameState.totalScore);}
+    if (!saveLevelStart(gameState.level, gameState.lives, gameState.totalScore, gameState.timerMode, gameState.keepGoingUsed)) {reportSaveFailureOnce();}
     // Remember what the result dialog saved, so useThisTab() can re-apply it;
     // autoSaveProgress() does nothing once levelComplete is true.
     gameState.levelEndSave = { level: gameState.level, lives: gameState.lives, totalScore: gameState.totalScore, keepGoingUsed: gameState.keepGoingUsed === true };

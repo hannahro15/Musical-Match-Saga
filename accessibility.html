@@ -8,6 +8,7 @@
   <meta name="description" content="What the Musical Match Saga web game does for accessibility, its known problems and how to report a new one." />
   <link rel="canonical" href="https://hannahro15.github.io/Musical-Match-Saga/accessibility.html" />
   <meta name="theme-color" content="#6c5ce7" />
+  <link rel="stylesheet" href="styles/base.css" />
   <link rel="stylesheet" href="styles/accessibility.css" />
 </head>
 <body>
@@ -45,9 +46,15 @@
   <h2>Report a problem</h2>
   <p>If you find something that does not work for you, please <a href="https://github.com/hannahro15/Musical-Match-Saga/issues/new">open an issue</a> on the project's GitHub repository. It helps to say what device, browser and assistive technology you use, what you tried and what happened.</p>
 
-  <footer>
-    <p>Made by Hannah Olbrich.</p>
-    <p><a href="./">Return to the game</a> · <a href="privacy.html">Privacy Policy</a></p>
+  <footer class="site-footer">
+    <nav aria-label="Footer">
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="accessibility.html" aria-current="page">Accessibility Statement</a>
+      <a href="https://github.com/hannahro15/Musical-Match-Saga/issues/new">Report a problem</a>
+      <a href="https://github.com/hannahro15/Musical-Match-Saga">Source code</a>
+    </nav>
+    <p class="site-footer-credit">© 2026 Musical Match Saga · MIT Licence</p>
+    <p>Made by Hannah Olbrich. · <a href="./">Return to the game</a></p>
   </footer>
 </body>
 </html>

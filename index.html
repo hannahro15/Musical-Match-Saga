@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en-GB">
+<html lang="en-GB" class="game-page">
 <head>
     <meta charset="UTF-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'">
@@ -271,7 +271,13 @@
 
     </main>
     <footer class="site-footer">
-        <a href="privacy.html">Privacy Policy</a> · <a href="accessibility.html">Accessibility Statement</a>
+        <nav aria-label="Footer">
+            <a href="privacy.html">Privacy Policy</a>
+            <a href="accessibility.html">Accessibility Statement</a>
+            <a href="https://github.com/hannahro15/Musical-Match-Saga/issues/new">Report a problem</a>
+            <a href="https://github.com/hannahro15/Musical-Match-Saga">Source code</a>
+        </nav>
+        <p class="site-footer-credit">© 2026 Musical Match Saga · MIT Licence</p>
     </footer>
     <div id="saveFailedNotice" class="save-failed-notice hidden" aria-hidden="true">Couldn't save your progress. Your browser may be blocking storage.</div>
     <div id="sr-announcer" class="sr-only" aria-live="assertive" aria-atomic="true"></div>

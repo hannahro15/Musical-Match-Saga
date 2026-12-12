@@ -14,7 +14,7 @@ html {
 }
 
 /* 2. Body Layout */
-body {
+:where(.game-page) body {
     display: flex;
     justify-content: center;
     align-items: center;
@@ -23,7 +23,7 @@ body {
      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
 }
 
-html, body {
+html.game-page, :where(.game-page) body {
     height: 100%;
     margin: 0;
     padding: 0;
@@ -33,7 +33,7 @@ html, body {
 
 
 /* Global box sizing */
-body {
+:where(.game-page) body {
     box-sizing: border-box;
 }
 /* 3. Links */
@@ -76,9 +76,28 @@ button, select, input {
 }
 
 .site-footer {
-    padding: 16px 0;
     color: #4a4a4a;
+}
+
+.site-footer nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25em 0.75em;
+}
+
+.site-footer-credit {
+    margin: 0.5em 0 0;
+}
+
+.game-page .site-footer {
+    padding: 16px 8px;
     text-align: center;
+}
+
+.game-page .site-footer nav {
+    justify-content: center;
+    max-width: 18rem;
+    margin-inline: auto;
 }
 
 /* 7. Accessible Focus Styles (shared, but cell/game-specific in game.css) */
@@ -104,14 +123,14 @@ a:focus-visible {
 /* Hide scrollbars on mobile for body and main containers */
 
 @media (max-width: 767px) {
-    body {
+    :where(.game-page) body {
         display: block;
         min-height: 100vh;
         margin: 0;
         -ms-overflow-style: none; /* IE and Edge */
         scrollbar-width: none;    /* Firefox */
     }
-    body::-webkit-scrollbar,
+    :where(.game-page) body::-webkit-scrollbar,
     .container::-webkit-scrollbar,
     #game-board-container::-webkit-scrollbar {
         display: none;

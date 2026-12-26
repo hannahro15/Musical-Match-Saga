@@ -235,7 +235,7 @@ function unhighlightAll() {
 function markBackgroundInert(overlay) {
   restoreBackgroundInert();
   const siblings = Array.from(document.body.children).filter(
-    (el) => el !== overlay && el.id !== 'srAnnouncements'
+    (el) => el !== overlay && el.id !== 'sr-announcer'
   );
   hiddenBackgroundElements = siblings.map((el) => {
     const prevAriaHidden = el.getAttribute('aria-hidden');

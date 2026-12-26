@@ -35,10 +35,11 @@
   padding: 32px 24px 24px 24px;
   border-radius: 16px;
   width: 90vw;
-  max-width: 400px;
+  max-width: 100%;
   box-shadow: 0 4px 24px rgba(0,0,0,0.2);
   position: relative;
   text-align: left;
+  box-sizing: border-box;
 }
 
 .modal .modal-content {
@@ -268,6 +269,8 @@
   width: 100%;
   border-collapse: collapse;
   color: #35354d;
+  overflow-x: auto; 
+  max-width: 100%;
 }
 
 .leaderboard-table th,
@@ -275,6 +278,7 @@
   padding: 8px 6px;
   text-align: left;
   border-bottom: 1px solid #e2dcf7;
+  overflow-wrap: anywhere;
 }
 
 .leaderboard-table th {
@@ -353,10 +357,11 @@
   padding: 32px 24px 24px 24px;
   border-radius: 16px;
   width: 90vw;
-  max-width: 400px;
+  max-width: 100%;
   box-shadow: 0 4px 24px rgba(0,0,0,0.2);
   position: relative;
   text-align: center;
+  box-sizing: border-box;
 }
 
 #confirmHomeModal .modal-content,

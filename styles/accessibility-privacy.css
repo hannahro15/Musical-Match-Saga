@@ -12,6 +12,9 @@ h2 { color: var(--color-primary-dark); }
 a { color: var(--color-primary-dark); }
 a:focus-visible { outline: 3px solid var(--color-primary); outline-offset: 2px; }
 footer { margin-top: 40px; font-size: 0.9rem; color: #444; }
+code {
+  overflow-wrap: anywhere;
+}
 
 @media (min-width: 768px) {
   .site-footer nav { max-width: none; }

@@ -12,7 +12,7 @@ let TUTORIAL_COMPLETED_KEY;
 describe('guided tutorial', () => {
   beforeEach(async () => {
     jest.resetModules();
-    document.body.innerHTML = '<div id="gameBoard"></div><div id="srAnnouncements"></div>';
+    document.body.innerHTML = '<div id="gameBoard"></div><div id="sr-announcer"></div>';
     localStorage.clear();
     ({ showTutorial, hideTutorialOverlay } = await import('../src/tutorial.js'));
     utils = await import('../src/utils.js');
@@ -100,12 +100,40 @@ describe('guided tutorial', () => {
     expect(document.activeElement).toBe(trigger);
   });
 
+  test('keeps the live region available to screen readers while the rest of the page is hidden', () => {
+    document.body.insertAdjacentHTML('afterbegin', '<header id="pageHeader"></header>');
+    const announcer = document.getElementById('sr-announcer');
+
+    showTutorial(jest.fn());
+
+    const overlay = document.querySelector('.tutorial-overlay');
+    const expectOnlyAnnouncerAvailable = () => {
+      expect(announcer.hasAttribute('aria-hidden')).toBe(false);
+      expect(announcer.inert).not.toBe(true);
+
+      const background = Array.from(document.body.children).filter(
+        (el) => !el.classList.contains('tutorial-overlay') && el !== announcer
+      );
+      expect(background.map((el) => el.id)).toEqual(['pageHeader', 'gameBoard']);
+      background.forEach((el) => {
+        expect(el.getAttribute('aria-hidden')).toBe('true');
+        expect(el.inert).toBe(true);
+      });
+    };
+    expectOnlyAnnouncerAvailable();
+
+    // Still true after moving to the next step
+    overlay.querySelector('.tutorial-step-skip').click();
+    expect(document.querySelector('#tutorial-step-1')).not.toBeNull();
+    expectOnlyAnnouncerAvailable();
+  });
+
   test('adapts moves/timer copy and highlights to the active timer mode', () => {
     document.body.innerHTML =
       '<div id="gameBoard"></div>' +
       '<div id="movesDisplay"></div>' +
       '<div id="timerDisplay"></div>' +
-      '<div id="srAnnouncements"></div>';
+      '<div id="sr-announcer"></div>';
 
     // Extra time mode: 150 seconds, both moves and timer highlighted
     showTutorial(jest.fn(), { force: true, timerMode: 'extra' });

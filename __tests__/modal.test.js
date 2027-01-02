@@ -1,3 +1,4 @@
+import { readFileSync } from 'fs';
 import { openModal, closeModal } from '../src/modal.js';
 
 function createModalFixture() {
@@ -113,5 +114,117 @@ describe('shared modal helper (#105)', () => {
 
     expect(() => closeModal(modal)).not.toThrow();
     expect(modal.classList.contains('hidden')).toBe(true);
+  });
+});
+
+describe('only the dialog in front can be used (#106)', () => {
+  let container, footer, tile, lower, upper, native;
+  const byId = (id) => document.getElementById(id);
+  const press = (key, target = document.body) =>
+    target.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
+
+  beforeEach(() => {
+    document.body.innerHTML = `
+      <main class="container"><button id="tile">Tile</button></main>
+      <div id="lower" class="modal hidden"><h2>Lower</h2><button id="lowerBtn">A</button><button id="lowerMain">B</button></div>
+      <div id="upper" class="modal hidden"><h2>Upper</h2><button id="upperBtn">C</button></div>
+      <dialog id="native"></dialog>
+      <footer class="site-footer"><a href="#">Link</a></footer>
+    `;
+    container = document.querySelector('.container');
+    footer = document.querySelector('.site-footer');
+    [tile, lower, upper, native] = ['tile', 'lower', 'upper', 'native'].map(byId);
+    tile.focus();
+  });
+
+  // A dialog left open keeps its listener on the document.
+  afterEach(() => [lower, upper].forEach((modal) => closeModal(modal)));
+
+  test('the page is inert while a dialog is open, and no longer when focus goes back to it', () => {
+    const inertOnFocus = [];
+    openModal(lower);
+    expect([container.inert, footer.inert, lower.inert]).toEqual([true, true, false]);
+
+    tile.addEventListener('focus', () => inertOnFocus.push(container.inert));
+    closeModal(lower);
+    expect([container.inert, footer.inert]).toEqual([false, false]);
+    expect(inertOnFocus).toEqual([false]);
+  });
+
+  test('Escape closes a dismissable dialog after a click on its text moved focus out of it', () => {
+    openModal(lower);
+    document.activeElement.blur();
+    press('Escape');
+
+    expect(lower.classList.contains('hidden')).toBe(true);
+    expect(document.activeElement).toBe(tile);
+  });
+
+  test('a dialog that opens over another takes its place until it closes', () => {
+    openModal(lower);
+    openModal(upper, { dismissable: false });
+    expect([container.inert, lower.inert, upper.inert]).toEqual([true, true, false]);
+
+    press('Escape');
+    expect(lower.classList.contains('hidden')).toBe(false);
+
+    closeModal(upper);
+    expect([container.inert, lower.inert]).toEqual([true, false]);
+    expect(document.activeElement).toBe(byId('lowerBtn'));
+
+    press('Escape');
+    expect(lower.classList.contains('hidden')).toBe(true);
+    expect(container.inert).toBe(false);
+  });
+
+  test('a dialog that opens behind another gets focus when that one closes', () => {
+    openModal(upper, { dismissable: false });
+    openModal(lower, { initialFocus: byId('lowerMain'), dismissable: false });
+    expect([lower.inert, upper.inert]).toEqual([true, false]);
+    expect(document.activeElement).toBe(byId('upperBtn'));
+
+    closeModal(upper);
+    expect([container.inert, lower.inert]).toEqual([true, false]);
+    expect(document.activeElement).toBe(byId('lowerMain'));
+  });
+
+  test('one press of Escape closes one dialog', () => {
+    openModal(upper);
+    openModal(lower);
+    press('Escape');
+    expect(upper.classList.contains('hidden')).toBe(true);
+    expect(lower.classList.contains('hidden')).toBe(false);
+  });
+
+  test('the press of Escape that closes a dialog reaches no later listener of the page', () => {
+    const later = jest.fn();
+    openModal(lower);
+    document.addEventListener('keydown', later);
+    press('Escape');
+    press('Escape');
+    document.removeEventListener('keydown', later);
+    expect(later).toHaveBeenCalledTimes(1);
+  });
+
+  test('an open dialog that was taken off the page does not take the Escape of the one on it', () => {
+    openModal(upper);
+    upper.remove();
+    openModal(lower);
+    press('Escape');
+    expect(lower.classList.contains('hidden')).toBe(true);
+  });
+
+  test('Escape in a native dialog leaves the one behind it open', () => {
+    openModal(lower);
+    native.setAttribute('open', '');
+    press('Escape', native);
+    expect(lower.classList.contains('hidden')).toBe(false);
+  });
+
+  test('no dialog of the page is inside the part that becomes inert', () => {
+    const page = new DOMParser().parseFromString(readFileSync('index.html', 'utf8'), 'text/html');
+    expect(page.querySelectorAll('.container, .site-footer')).toHaveLength(2);
+    expect(page.querySelectorAll('.modal, dialog').length).toBeGreaterThan(0);
+    expect(page.querySelectorAll('.container :is(.modal, dialog), .site-footer :is(.modal, dialog)')).toHaveLength(0);
   });
 });

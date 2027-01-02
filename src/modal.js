@@ -1,9 +1,11 @@
 // modal.js - Shared helper for opening and closing .modal dialogs with
-// consistent focus management, Esc handling, overlay-click dismissal,
-// and automatic listener cleanup.
+// consistent focus management, an inert page behind them, Esc handling,
+// overlay-click dismissal, and automatic listener cleanup.
 
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const PAGE_SELECTOR = '.container, .site-footer';
 
 const modalState = new WeakMap();
 
@@ -13,6 +15,26 @@ function getFirstFocusable(modal) {
 
 function isModalOpen(modal) {
   return Boolean(modal) && !modal.classList.contains('hidden');
+}
+
+// All dialogs share one z-index, so of several open ones the last in the page is in front.
+function getFrontModal() {
+  return Array.from(document.querySelectorAll('.modal:not(.hidden)')).pop() || null;
+}
+
+// Only the dialog in front can be used: the page and any dialog behind it are inert.
+function updateInert() {
+  const front = getFrontModal();
+  document.querySelectorAll(PAGE_SELECTOR).forEach((element) => {
+    element.inert = Boolean(front);
+  });
+  document.querySelectorAll('.modal').forEach((modal) => {
+    modal.inert = Boolean(front) && modal !== front;
+  });
+}
+
+function focusInside(modal) {
+  (modalState.get(modal)?.initialFocus || getFirstFocusable(modal))?.focus();
 }
 
 function restoreFocusTo(target) {
@@ -25,7 +47,7 @@ function detachListeners(modal) {
   const state = modalState.get(modal);
   if (!state) { return; }
   if (state.keydownHandler) {
-    modal.removeEventListener('keydown', state.keydownHandler);
+    document.removeEventListener('keydown', state.keydownHandler);
   }
   if (state.clickHandler) {
     modal.removeEventListener('click', state.clickHandler);
@@ -60,9 +82,11 @@ export function openModal(modal, {
 
   detachListeners(modal);
   modal.classList.remove('hidden');
+  updateInert();
 
   const state = {
     opener,
+    initialFocus: typeof initialFocus?.focus === 'function' ? initialFocus : null,
     dismissable,
     onClose,
     keydownHandler: null,
@@ -71,26 +95,28 @@ export function openModal(modal, {
 
   if (dismissable) {
     state.keydownHandler = (event) => {
-      if (event.key === 'Escape') {
-        event.preventDefault();
-        closeModal(modal, { runOnClose: true });
-      }
+      if (event.key !== 'Escape' || event.defaultPrevented) { return; }
+      // The key is for the dialog in front of this one, or for a native <dialog>; one taken off the page gets none.
+      if (modal.inert || !modal.isConnected || document.querySelector('dialog[open]')) { return; }
+      event.preventDefault();
+      // Closing this dialog frees the one behind it, whose listener must not see the same key.
+      event.stopImmediatePropagation();
+      closeModal(modal, { runOnClose: true });
     };
     state.clickHandler = (event) => {
       if (event.target === modal) {
         closeModal(modal, { runOnClose: true });
       }
     };
-    modal.addEventListener('keydown', state.keydownHandler);
+    // On the document, because a click on the dialog's text moves focus out of it.
+    document.addEventListener('keydown', state.keydownHandler);
     modal.addEventListener('click', state.clickHandler);
   }
 
   modalState.set(modal, state);
 
-  const focusTarget = (initialFocus && typeof initialFocus.focus === 'function')
-    ? initialFocus
-    : getFirstFocusable(modal);
-  focusTarget?.focus();
+  // One that opens behind another gets focus when that one closes.
+  if (!modal.inert) { focusInside(modal); }
 }
 
 /**
@@ -113,6 +139,7 @@ export function closeModal(modal, {
   detachListeners(modal);
   modalState.delete(modal);
   modal.classList.add('hidden');
+  updateInert();
 
   if (runOnClose && wasOpen && typeof state?.onClose === 'function') {
     state.onClose();
@@ -121,4 +148,7 @@ export function closeModal(modal, {
   if (restoreFocus && wasOpen) {
     restoreFocusTo(returnFocus || state?.opener);
   }
+
+  const front = getFrontModal();
+  if (wasOpen && front && !front.contains(document.activeElement)) { focusInside(front); }
 }

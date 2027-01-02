@@ -514,7 +514,7 @@ export function showGameUI() {
   }
   showElement(dom.homeBtn);
 
-  hideElement(dom.restartLevelModal);
+  closeModal(dom.restartLevelModal, { restoreFocus: false });
 }
 
 export function showGameOver() {
@@ -522,7 +522,7 @@ export function showGameOver() {
 }
 
 export function hideGameOver() {
-  hideElement(dom.gameOverModal);
+  closeModal(dom.gameOverModal, { restoreFocus: false });
 }
 
 export function goHome() {
@@ -539,7 +539,7 @@ export function goHome() {
   // it so its continuation cannot auto-save or resolve a win/lose against
   // the menu/levels state that replaces it.
   invalidateGameSession();
-  hideElement(dom.zenSummaryModal);
+  closeModal(dom.zenSummaryModal, { restoreFocus: false });
   gameState.mode = 'levels';
   gameState.timerActive = false;
   stopTimer(gameState);
@@ -698,7 +698,7 @@ export function restartTimerForLevel() {
 }
 
 export function leaveForOtherTab() {
-  hideElement(dom.otherTabModal);
+  closeModal(dom.otherTabModal, { restoreFocus: false });
   timerWasActive = false;
   gameState.timerActive = false;
   stopTimer(gameState);

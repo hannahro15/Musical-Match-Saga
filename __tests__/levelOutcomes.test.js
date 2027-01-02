@@ -754,10 +754,14 @@ describe('levelOutcomes', () => {
           <p id="gameOverLevel"></p>
           <p id="gameOverFinalScore"></p>
           <p id="gameOverNewBest" class="new-best hidden">New best score!</p>
+          <button id="gameOverPlayAgainBtn">Play Again</button>
+          <button id="gameOverHomeBtn">Home</button>
         </div>
         <div id="congratsModal" class="modal hidden">
           <p id="congratsFinalScore"></p>
           <p id="congratsNewBest" class="new-best hidden">New best score!</p>
+          <button id="congratsPlayAgainBtn">Play Again</button>
+          <button id="congratsHomeBtn">Home</button>
         </div>`;
     };
     const announced = () => {
@@ -784,6 +788,19 @@ describe('levelOutcomes', () => {
 
       expect(isHidden('gameOverNewBest')).toBe(false);
       expect(announced()).toBe(`Game over on level 1. New best score: 1,240!`);
+    });
+
+    test('game over and the final win put focus on Play Again (#106)', () => {
+      gameState.level = 1;
+      gameState.lives = 1;
+      handleLevelLose(null, null, null);
+      expect(document.activeElement).toBe(document.getElementById('gameOverPlayAgainBtn'));
+
+      setUpResultModals();
+      gameState.levelComplete = false;
+      gameState.level = LEVELS.length;
+      handleLevelWin();
+      expect(document.activeElement).toBe(document.getElementById('congratsPlayAgainBtn'));
     });
 
     test('game over hides the new best line when the score does not beat the best', () => {

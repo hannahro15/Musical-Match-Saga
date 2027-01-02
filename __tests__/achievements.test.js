@@ -34,7 +34,7 @@ import {
   getFavouriteInstrument,
   renderStatsSection
 } from '../src/achievements.js';
-import { getUnlockedAchievements, saveUnlockedAchievements, loadStats } from '../src/storage.js';
+import { getUnlockedAchievements, saveUnlockedAchievements, loadStats, saveStats } from '../src/storage.js';
 import { LEVELS } from '../src/levels.js';
 
 beforeEach(() => {
@@ -269,6 +269,67 @@ describe('player statistics', () => {
       count: 11
     });
     expect(loadStats().tilesMatched).toBe(19);
+  });
+
+  test('adds to the statistics another tab saved meanwhile', () => {
+    recordTilesMatched({ '🎻': 3 });
+    saveStats({ gamesPlayed: 5, levelsWon: 4, biggestCombo: 6, tilesMatched: 900, instruments: { '🎹': 900 } });
+
+    recordTilesMatched({ '🎻': 3 });
+    recordGamePlayed();
+    recordLevelWonStat();
+    recordComboStat(2); // lower than the other tab's 6
+
+    const expected = {
+      gamesPlayed: 6,
+      levelsWon: 5,
+      biggestCombo: 6,
+      tilesMatched: 903,
+      instruments: { '🎻': 3, '🎹': 900 }
+    };
+    expect(loadStats()).toEqual(expect.objectContaining(expected));
+    expect(getStats()).toEqual(expect.objectContaining(expected));
+  });
+
+  describe('with the Web Locks API', () => {
+    afterEach(() => { delete navigator.locks; });
+
+    test('reads and saves only once no other tab is doing so', async () => {
+      let release;
+      const otherTab = new Promise((resolve) => { release = resolve; });
+      navigator.locks = { request: jest.fn((name, run) => otherTab.then(run)) };
+
+      recordTilesMatched({ '🎻': 3 });
+      // the other tab has the lock, and saves before it lets go
+      saveStats({ gamesPlayed: 0, levelsWon: 0, biggestCombo: 0, tilesMatched: 900, instruments: { '🎹': 900 } });
+      release();
+      await navigator.locks.request.mock.results[0].value;
+
+      expect(loadStats()).toEqual(expect.objectContaining({ tilesMatched: 903, instruments: { '🎻': 3, '🎹': 900 } }));
+    });
+
+    test('still counts when the browser refuses a lock', async () => {
+      navigator.locks = { request: jest.fn(() => Promise.reject(new Error('SecurityError'))) };
+      recordGamePlayed();
+      await new Promise((resolve) => { setTimeout(resolve, 0); });
+      expect(loadStats().gamesPlayed).toBe(1);
+    });
+  });
+
+  test('keeps what was counted while storage was blocked once it works again', () => {
+    recordGamePlayed();
+    const setSpy = jest.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new Error('blocked');
+    });
+    try {
+      recordGamePlayed();
+      recordGamePlayed();
+      expect(getStats().gamesPlayed).toBe(3);
+    } finally {
+      setSpy.mockRestore();
+    }
+    recordGamePlayed();
+    expect(loadStats().gamesPlayed).toBe(4);
   });
 
   test('continues counting in memory when localStorage is blocked', () => {

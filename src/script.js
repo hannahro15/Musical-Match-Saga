@@ -46,7 +46,7 @@ import { STORAGE_KEY, TIMER_MODE_KEY, THEME_KEY, TEXT_SIZE_KEY, BACKGROUND_KEY, 
 import { getBackgroundStatus, resolveBackground } from './backgrounds.js';
 import { encodeProgressCode, parseProgressCode } from './progressCode.js';
 import { reportSaveFailureOnce } from './saveFailureNotice.js';
-import { recordKeepGoing, evaluateAchievements, renderAchievementsScreen } from './achievements.js';
+import { recordKeepGoing, evaluateAchievements, renderAchievementsScreen, resetAchievementsProgress, resetStatsCache } from './achievements.js';
 import { KEEP_GOING_MOVES, DEFAULT_THEME, DEFAULT_TEXT_SIZE } from './constants.js';
 
 
@@ -348,6 +348,9 @@ function bindEvents() {
       if (dom.progressCodeLoadStatus) {
         dom.progressCodeLoadStatus.textContent = 'Progress loaded.';
       }
+      // Forget what this visit counted, so the loaded statistics are used.
+      resetStatsCache();
+      resetAchievementsProgress();
       if (dom.achievementsList) {
         renderAchievementsScreen(dom.achievementsList);
       }

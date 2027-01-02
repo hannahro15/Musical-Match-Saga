@@ -94,7 +94,8 @@ export const ACHIEVEMENTS = [
 
 // Recording hooks, called from the game code as play happens.
 
-// Test helper: reset in-memory achievement progress between tests.
+// Forgets the achievement progress of this visit. Used after a progress code
+// is loaded, so achievements the code lacks can unlock again, and by the tests.
 export function resetAchievementsProgress() {
   Object.keys(progress).forEach((key) => {
     progress[key] = key === 'maxMatchSize' || key === 'chainDepth' ? 0 : false;
@@ -230,6 +231,8 @@ function showUnlockToast(achievement) {
 // Live player statistics cached in memory so counts still update during the
 // current visit even if localStorage is blocked.
 let liveStats = null;
+// Whether liveStats holds counts that could not be saved.
+let hasUnsavedStats = false;
 
 function ensureStats() {
   if (liveStats === null) {
@@ -248,44 +251,68 @@ export function getStats() {
 
 export function resetStatsCache() {
   liveStats = null;
+  hasUnsavedStats = false;
+}
+
+// The statistics to add to. Reads the saved ones again, as another tab may
+// have added to them, unless this visit's counts exist only in memory.
+function latestStats() {
+  if (!hasUnsavedStats) { liveStats = loadStats(); }
+  return ensureStats();
+}
+
+// Applies one change to the statistics and saves them if it returns true.
+// Two tabs must not read the same numbers and then both save, as one change
+// would be lost, so the Web Locks API lets one tab at a time do this. Without
+// it (older browsers), the change is made straight away.
+function updateStats(change) {
+  const run = () => {
+    const stats = latestStats();
+    if (change(stats)) { hasUnsavedStats = !saveStats(stats); }
+  };
+  if (!navigator.locks) {
+    run();
+    return;
+  }
+  navigator.locks.request('musicalMatchSaga.stats', run).catch(run);
 }
 
 export function recordGamePlayed() {
-  const stats = ensureStats();
-  stats.gamesPlayed += 1;
-  saveStats(stats);
+  updateStats((stats) => {
+    stats.gamesPlayed += 1;
+    return true;
+  });
 }
 
 export function recordLevelWonStat() {
-  const stats = ensureStats();
-  stats.levelsWon += 1;
-  saveStats(stats);
+  updateStats((stats) => {
+    stats.levelsWon += 1;
+    return true;
+  });
 }
 
 export function recordComboStat(chainCount) {
   if (!Number.isInteger(chainCount) || chainCount <= 0) { return; }
-  const stats = ensureStats();
-  if (chainCount > stats.biggestCombo) {
+  updateStats((stats) => {
+    if (chainCount <= stats.biggestCombo) { return false; }
     stats.biggestCombo = chainCount;
-    saveStats(stats);
-  }
+    return true;
+  });
 }
 
 export function recordTilesMatched(symbolCounts) {
   if (!symbolCounts || typeof symbolCounts !== 'object') { return; }
-  const stats = ensureStats();
-  let changed = false;
-  for (const symbol of SYMBOLS) {
-    const count = symbolCounts[symbol];
-    if (Number.isInteger(count) && count > 0) {
+  const added = SYMBOLS
+    .map((symbol) => [symbol, symbolCounts[symbol]])
+    .filter(([, count]) => Number.isInteger(count) && count > 0);
+  if (added.length === 0) { return; }
+  updateStats((stats) => {
+    added.forEach(([symbol, count]) => {
       stats.instruments[symbol] = (stats.instruments[symbol] || 0) + count;
       stats.tilesMatched += count;
-      changed = true;
-    }
-  }
-  if (changed) {
-    saveStats(stats);
-  }
+    });
+    return true;
+  });
 }
 
 export function getFavouriteInstrument(stats = ensureStats()) {

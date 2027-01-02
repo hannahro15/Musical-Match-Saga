@@ -558,6 +558,55 @@ describe('script.js entry point', () => {
     window.dispatchEvent(new StorageEvent('storage', { key: 'musicalMatchSaga.theme' }));
   });
 
+  test('A loaded progress code brings its statistics, and later matches add to them (#872)', async () => {
+    const { saveStats, loadStats, exportProgressSnapshot } = await import('../src/storage.js');
+    const { encodeProgressCode } = await import('../src/progressCode.js');
+    localStorage.clear();
+    achievements.resetStatsCache();
+    achievements.resetAchievementsProgress();
+    const stat = (label) => Array.from(byId('statsList').querySelectorAll('.stat-item'))
+      .find((item) => item.querySelector('.stat-label').textContent === label)
+      .querySelector('.stat-value').textContent;
+    const openAchievements = () => byId('achievementsBtn').click();
+
+    // A code from another device, with statistics but no unlocked achievements.
+    saveStats({ gamesPlayed: 40, levelsWon: 120, biggestCombo: 6, tilesMatched: 5000, instruments: { '🎻': 5000 } });
+    const code = encodeProgressCode(exportProgressSnapshot());
+    localStorage.clear();
+
+    // This device has counted nothing and has unlocked First Move.
+    achievements.recordSwap();
+    expect(achievements.evaluateAchievements()).toEqual(['first-move']);
+    openAchievements();
+    expect(stat('Games played')).toBe('0');
+    byId('closeAchievementsBtn').click();
+
+    byId('settingsBtn').click();
+    byId('progressCodeInput').value = code;
+    byId('loadProgressBtn').click();
+    byId('confirmLoadProgressBtn').click();
+    byId('closeSettings').click();
+
+    openAchievements();
+    expect(stat('Games played')).toBe('40');
+    expect(stat('Levels won')).toBe('120');
+    expect(stat('Tiles matched')).toBe('5,000');
+    byId('closeAchievementsBtn').click();
+
+    achievements.recordTilesMatched({ '🎻': 3 });
+    expect(loadStats()).toEqual(expect.objectContaining({ gamesPlayed: 40, levelsWon: 120, tilesMatched: 5003 }));
+
+    // First Move is not in the code, so it can be unlocked again.
+    expect(achievements.evaluateAchievements()).toEqual([]);
+    achievements.recordSwap();
+    expect(achievements.evaluateAchievements()).toEqual(['first-move']);
+
+    byId('achievementToasts').innerHTML = '';
+    localStorage.clear();
+    achievements.resetStatsCache();
+    achievements.resetAchievementsProgress();
+  });
+
   test('Text size radio group toggles text-large, saves preference, and syncs across tabs (#629)', () => {
     localStorage.removeItem('musicalMatchSaga.textSize');
     document.documentElement.classList.remove('text-large');

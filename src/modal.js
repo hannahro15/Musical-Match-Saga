@@ -96,9 +96,11 @@ export function openModal(modal, {
   if (dismissable) {
     state.keydownHandler = (event) => {
       if (event.key !== 'Escape' || event.defaultPrevented) { return; }
-      // The key is for the dialog in front of this one, or for a native <dialog>.
-      if (modal.inert || document.querySelector('dialog[open]')) { return; }
+      // The key is for the dialog in front of this one, or for a native <dialog>; one taken off the page gets none.
+      if (modal.inert || !modal.isConnected || document.querySelector('dialog[open]')) { return; }
       event.preventDefault();
+      // Closing this dialog frees the one behind it, whose listener must not see the same key.
+      event.stopImmediatePropagation();
       closeModal(modal, { runOnClose: true });
     };
     state.clickHandler = (event) => {

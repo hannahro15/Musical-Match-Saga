@@ -137,6 +137,9 @@ describe('only the dialog in front can be used (#106)', () => {
     tile.focus();
   });
 
+  // A dialog left open keeps its listener on the document.
+  afterEach(() => [lower, upper].forEach((modal) => closeModal(modal)));
+
   test('the page is inert while a dialog is open, and no longer when focus goes back to it', () => {
     const inertOnFocus = [];
     openModal(lower);
@@ -191,6 +194,24 @@ describe('only the dialog in front can be used (#106)', () => {
     press('Escape');
     expect(upper.classList.contains('hidden')).toBe(true);
     expect(lower.classList.contains('hidden')).toBe(false);
+  });
+
+  test('the press of Escape that closes a dialog reaches no later listener of the page', () => {
+    const later = jest.fn();
+    openModal(lower);
+    document.addEventListener('keydown', later);
+    press('Escape');
+    press('Escape');
+    document.removeEventListener('keydown', later);
+    expect(later).toHaveBeenCalledTimes(1);
+  });
+
+  test('an open dialog that was taken off the page does not take the Escape of the one on it', () => {
+    openModal(upper);
+    upper.remove();
+    openModal(lower);
+    press('Escape');
+    expect(lower.classList.contains('hidden')).toBe(true);
   });
 
   test('Escape in a native dialog leaves the one behind it open', () => {

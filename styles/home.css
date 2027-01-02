@@ -739,7 +739,12 @@ html.game-page:has(.home-active.container:not(.game-active)) {
   min-height: 100%;
 }
 
+/* The colours are set here, not on the container, so the dialogs beside it get them too. */
 body:has(.home-active.container:not(.game-active)) {
+  --color-primary-soft: var(--color-bg-tint);
+  --color-primary-line: var(--color-primary-border-strong);
+  --color-text: var(--color-text-strong);
+  --color-text-muted: var(--color-text-subtle);
   background: var(--color-bg);
   background-repeat: no-repeat;
   background-color: var(--color-line);
@@ -751,10 +756,6 @@ body:has(.home-active.container:not(.game-active)) {
 }
 
 .home-active.container:not(.game-active) {
-  --color-primary-soft: var(--color-bg-tint);
-  --color-primary-line: var(--color-primary-border-strong);
-  --color-text: var(--color-text-strong);
-  --color-text-muted: var(--color-text-subtle);
   box-sizing: border-box;
   width: calc(100% - 32px);
   max-width: 480px;

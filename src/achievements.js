@@ -261,46 +261,58 @@ function latestStats() {
   return ensureStats();
 }
 
-function storeStats(stats) {
-  hasUnsavedStats = !saveStats(stats);
+// Applies one change to the statistics and saves them if it returns true.
+// Two tabs must not read the same numbers and then both save, as one change
+// would be lost, so the Web Locks API lets one tab at a time do this. Without
+// it (older browsers), the change is made straight away.
+function updateStats(change) {
+  const run = () => {
+    const stats = latestStats();
+    if (change(stats)) { hasUnsavedStats = !saveStats(stats); }
+  };
+  if (!navigator.locks) {
+    run();
+    return;
+  }
+  navigator.locks.request('musicalMatchSaga.stats', run).catch(run);
 }
 
 export function recordGamePlayed() {
-  const stats = latestStats();
-  stats.gamesPlayed += 1;
-  storeStats(stats);
+  updateStats((stats) => {
+    stats.gamesPlayed += 1;
+    return true;
+  });
 }
 
 export function recordLevelWonStat() {
-  const stats = latestStats();
-  stats.levelsWon += 1;
-  storeStats(stats);
+  updateStats((stats) => {
+    stats.levelsWon += 1;
+    return true;
+  });
 }
 
 export function recordComboStat(chainCount) {
   if (!Number.isInteger(chainCount) || chainCount <= 0) { return; }
-  const stats = latestStats();
-  if (chainCount > stats.biggestCombo) {
+  updateStats((stats) => {
+    if (chainCount <= stats.biggestCombo) { return false; }
     stats.biggestCombo = chainCount;
-    storeStats(stats);
-  }
+    return true;
+  });
 }
 
 export function recordTilesMatched(symbolCounts) {
   if (!symbolCounts || typeof symbolCounts !== 'object') { return; }
-  const stats = latestStats();
-  let changed = false;
-  for (const symbol of SYMBOLS) {
-    const count = symbolCounts[symbol];
-    if (Number.isInteger(count) && count > 0) {
+  const added = SYMBOLS
+    .map((symbol) => [symbol, symbolCounts[symbol]])
+    .filter(([, count]) => Number.isInteger(count) && count > 0);
+  if (added.length === 0) { return; }
+  updateStats((stats) => {
+    added.forEach(([symbol, count]) => {
       stats.instruments[symbol] = (stats.instruments[symbol] || 0) + count;
       stats.tilesMatched += count;
-      changed = true;
-    }
-  }
-  if (changed) {
-    storeStats(stats);
-  }
+    });
+    return true;
+  });
 }
 
 export function getFavouriteInstrument(stats = ensureStats()) {

@@ -204,11 +204,31 @@ describe('UI functions', () => {
     expect(livesDisplay.classList.contains('lives-lost')).toBe(true);
   });
 
-  test('styles/game.css animates #livesDisplay.lives-lost and disables motion under reduced motion', () => {
+  test('styles/game.css animates #livesDisplay.lives-lost and disables lives animations under reduced motion', () => {
     const css = fs.readFileSync(path.resolve(__dirname, '..', 'styles', 'game.css'), 'utf8');
     expect(css).toMatch(/#livesDisplay\.lives-lost\s*\{[^}]*animation:\s*livesLostFlash 500ms/);
     expect(css).toMatch(/#livesDisplay\.lives-lost span\s*\{[^}]*animation:\s*livesHeartShake 500ms/);
-    expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{[^}]*#livesDisplay\.lives-lost,\s*#livesDisplay\.lives-lost span\s*\{[^}]*animation:\s*none !important/);
+
+    const cssWithoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
+    const disabledSelectors = new Set();
+    for (const [, block] of cssWithoutComments.matchAll(
+      /@media\s*\(\s*prefers-reduced-motion\s*:\s*reduce\s*\)\s*\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g
+    )) {
+      for (const [, selectorList, body] of block.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+        if (/(?:^|;)\s*animation\s*:\s*none\s*!important(?=\s*(?:;|$))/.test(body)) {
+          selectorList
+            .split(',')
+            .map(selector => selector.trim().replace(/\s+/g, ' '))
+            .filter(Boolean)
+            .forEach(selector => disabledSelectors.add(selector));
+        }
+      }
+    }
+
+    expect(disabledSelectors).toContain('#livesDisplay.lives-lost');
+    expect(disabledSelectors).toContain('#livesDisplay.lives-lost span');
+    expect(disabledSelectors).toContain('#livesDisplay.lives-gained');
+    expect(disabledSelectors).toContain('#livesDisplay.lives-gained span');
   });
 
   test('styles/game.css styles .combo-word non-blocking and disables animation under reduced motion', () => {

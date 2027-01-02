@@ -94,7 +94,8 @@ export const ACHIEVEMENTS = [
 
 // Recording hooks, called from the game code as play happens.
 
-// Test helper: reset in-memory achievement progress between tests.
+// Forgets the achievement progress of this visit. Used after a progress code
+// is loaded, so achievements the code lacks can unlock again, and by the tests.
 export function resetAchievementsProgress() {
   Object.keys(progress).forEach((key) => {
     progress[key] = key === 'maxMatchSize' || key === 'chainDepth' ? 0 : false;
@@ -230,6 +231,8 @@ function showUnlockToast(achievement) {
 // Live player statistics cached in memory so counts still update during the
 // current visit even if localStorage is blocked.
 let liveStats = null;
+// Whether liveStats holds counts that could not be saved.
+let hasUnsavedStats = false;
 
 function ensureStats() {
   if (liveStats === null) {
@@ -248,32 +251,44 @@ export function getStats() {
 
 export function resetStatsCache() {
   liveStats = null;
+  hasUnsavedStats = false;
+}
+
+// The statistics to add to. Reads the saved ones again, as another tab may
+// have added to them, unless this visit's counts exist only in memory.
+function latestStats() {
+  if (!hasUnsavedStats) { liveStats = loadStats(); }
+  return ensureStats();
+}
+
+function storeStats(stats) {
+  hasUnsavedStats = !saveStats(stats);
 }
 
 export function recordGamePlayed() {
-  const stats = ensureStats();
+  const stats = latestStats();
   stats.gamesPlayed += 1;
-  saveStats(stats);
+  storeStats(stats);
 }
 
 export function recordLevelWonStat() {
-  const stats = ensureStats();
+  const stats = latestStats();
   stats.levelsWon += 1;
-  saveStats(stats);
+  storeStats(stats);
 }
 
 export function recordComboStat(chainCount) {
   if (!Number.isInteger(chainCount) || chainCount <= 0) { return; }
-  const stats = ensureStats();
+  const stats = latestStats();
   if (chainCount > stats.biggestCombo) {
     stats.biggestCombo = chainCount;
-    saveStats(stats);
+    storeStats(stats);
   }
 }
 
 export function recordTilesMatched(symbolCounts) {
   if (!symbolCounts || typeof symbolCounts !== 'object') { return; }
-  const stats = ensureStats();
+  const stats = latestStats();
   let changed = false;
   for (const symbol of SYMBOLS) {
     const count = symbolCounts[symbol];
@@ -284,7 +299,7 @@ export function recordTilesMatched(symbolCounts) {
     }
   }
   if (changed) {
-    saveStats(stats);
+    storeStats(stats);
   }
 }
 
